@@ -5,12 +5,14 @@ import com.sh.aicommerce.brand.repository.BrandRepository;
 import com.sh.aicommerce.common.exception.brand.BrandException;
 import com.sh.aicommerce.common.exception.product.ProductException;
 import com.sh.aicommerce.entity.*;
+import com.sh.aicommerce.enums.product.ProductCategory;
 import com.sh.aicommerce.enums.product.ProductImageType;
 import com.sh.aicommerce.product.dto.request.ProductCreateRequestDto;
 import com.sh.aicommerce.product.dto.request.ProductImageCreateRequestDto;
 import com.sh.aicommerce.product.dto.request.ProductOptionCreateRequestDto;
 import com.sh.aicommerce.product.dto.request.ProductVariantRequestDto;
 import com.sh.aicommerce.product.dto.response.ProductCreateResponseDto;
+import com.sh.aicommerce.product.dto.response.ProductResponseDto;
 import com.sh.aicommerce.product.redis.ProductIndexEventRecord;
 import com.sh.aicommerce.product.repository.ProductImageRepository;
 import com.sh.aicommerce.product.repository.ProductRepository;
@@ -20,6 +22,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -193,5 +196,16 @@ public class ProductService {
     public Object getProduct(Long variantId) {
 
         return null ;
+    }
+
+    @Transactional(readOnly = true)
+    public List<ProductResponseDto> getProductByCategory(
+            ProductCategory category, Long lastId, Integer lastPrice, String sort
+    ) {
+        boolean priceDescending = "price".equals(sort);
+        if (priceDescending && ((lastId == null) != (lastPrice == null))) {
+            throw new ProductException("가격순에서는 lastId와 lastPrice를 함께 입력해야 합니다.");
+        }
+        return productRepository.findProductByCategory(category, lastId, lastPrice, priceDescending);
     }
 }

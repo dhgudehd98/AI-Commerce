@@ -89,3 +89,10 @@ clean {
 tasks.named('test') {
     useJUnitPlatform()
 }
+
+tasks.register('crawlKream', JavaExec) {
+    group = 'application'
+    description = 'Collects KREAM product cards into build/kream-catalog.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.sh.aicommerce.product.crawling.KreamCatalogCrawler'
+}
