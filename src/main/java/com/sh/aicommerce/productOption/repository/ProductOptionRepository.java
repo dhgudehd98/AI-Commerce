@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -14,6 +15,15 @@ public interface ProductOptionRepository extends JpaRepository<ProductOption, Lo
     boolean existsBySku(String sku);
 
     int countBySku(String duplicatedSku);
+
+    @Query("""
+            select o
+            from ProductOption o
+            left join fetch o.inventories
+            where o.productVariant.id = :variantId and o.status <> 'HIDDEN'
+            order by o.id
+            """)
+    List<ProductOption> findVisibleOptionsForDetail(@Param("variantId") Long variantId);
 
     @Query(
     """

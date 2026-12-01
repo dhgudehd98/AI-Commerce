@@ -2,6 +2,7 @@ package com.sh.aicommerce.product.controller;
 
 import com.sh.aicommerce.product.dto.request.ProductCreateRequestDto;
 import com.sh.aicommerce.product.dto.response.ProductResponseDto;
+import com.sh.aicommerce.product.dto.response.ProductVariantDetailResponseDto;
 import com.sh.aicommerce.enums.product.ProductCategory;
 import com.sh.aicommerce.product.service.ProductService;
 import jakarta.validation.Valid;
@@ -19,14 +20,6 @@ import java.util.List;
 public class ProductController {
 
     private final ProductService productService;
-
-    @GetMapping("{variantId}")
-    public ResponseEntity<?> getProduct(
-            @PathVariable Long variantId
-    ) {
-
-        return ResponseEntity.ok(productService.getProduct(variantId));
-    }
 
     // 상품 등록
     @PostMapping("")
@@ -53,4 +46,10 @@ public class ProductController {
         return productService.getProductByCategory(category, lastId, lastPrice, sort);
     }
 
+    @GetMapping({"/detail/{variantId}", "/{variantId}"})
+    public ProductVariantDetailResponseDto getProductDetail(
+            @PathVariable("variantId") Long variantId
+    ) {
+        return productService.getProductDetail(variantId);
+    }
 }

@@ -7,25 +7,30 @@ import com.sh.aicommerce.common.exception.product.ProductException;
 import com.sh.aicommerce.entity.*;
 import com.sh.aicommerce.enums.product.ProductCategory;
 import com.sh.aicommerce.enums.product.ProductImageType;
+import com.sh.aicommerce.enums.product.ProductOptionStatus;
+import com.sh.aicommerce.enums.product.ProductVariantStatus;
 import com.sh.aicommerce.product.dto.request.ProductCreateRequestDto;
 import com.sh.aicommerce.product.dto.request.ProductImageCreateRequestDto;
 import com.sh.aicommerce.product.dto.request.ProductOptionCreateRequestDto;
 import com.sh.aicommerce.product.dto.request.ProductVariantRequestDto;
 import com.sh.aicommerce.product.dto.response.ProductCreateResponseDto;
 import com.sh.aicommerce.product.dto.response.ProductResponseDto;
+import com.sh.aicommerce.product.dto.response.ProductVariantDetailResponseDto;
 import com.sh.aicommerce.product.redis.ProductIndexEventRecord;
 import com.sh.aicommerce.product.repository.ProductImageRepository;
 import com.sh.aicommerce.product.repository.ProductRepository;
 import com.sh.aicommerce.product.repository.ProductVariantRepository;
 import com.sh.aicommerce.productOption.repository.ProductOptionRepository;
+import com.sh.aicommerce.review.repository.ReviewRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.http.ResponseEntity;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -35,11 +40,14 @@ import java.util.Set;
 @Slf4j
 
 public class ProductService {
+    private static final int DETAIL_REVIEW_LIMIT = 5;
+
     private final ProductRepository productRepository;
     private final ProductOptionRepository productOptionRepository;
     private final BrandRepository brandRepository;
     private final ProductVariantRepository productVariantRepository;
     private final ProductImageRepository productImageRepository;
+    private final ReviewRepository reviewRepository;
 
     private final ApplicationEventPublisher eventPublisher;
 
@@ -193,11 +201,6 @@ public class ProductService {
         return new ProductCreateResponseDto("Y", "상품이 성공적으로 삭제되었습니다.");
     }
 
-    public Object getProduct(Long variantId) {
-
-        return null ;
-    }
-
     @Transactional(readOnly = true)
     public List<ProductResponseDto> getProductByCategory(
             ProductCategory category, Long lastId, Integer lastPrice, String sort
@@ -207,5 +210,53 @@ public class ProductService {
             throw new ProductException("가격순에서는 lastId와 lastPrice를 함께 입력해야 합니다.");
         }
         return productRepository.findProductByCategory(category, lastId, lastPrice, priceDescending);
+    }
+
+    @Transactional(readOnly = true)
+    public ProductVariantDetailResponseDto getProductDetail(Long variantId) {
+        ProductVariant variant = productVariantRepository.findByIdForDetail(variantId)
+                .orElseThrow(() -> new ProductException("현재 등록되지 않은 상품입니다. 잠시후에 다시 시도하세요."));
+        Product product = variant.getProduct();
+        Brand brand = product.getBrand();
+        var images = variant.getImages().stream()
+                .sorted(Comparator.comparing(ProductImage::getDisplayOrder))
+                .map(image -> new ProductVariantDetailResponseDto.Image(
+                        image.getImageUrl(), image.getImageType(), image.getDisplayOrder()))
+                .toList();
+        var otherVariants = productVariantRepository.findOtherVisibleVariants(product.getId(), variantId).stream()
+                .map(other -> new ProductVariantDetailResponseDto.ColorVariant(
+                        other.getId(), other.getColor(), thumbnailUrl(other)))
+                .toList();
+        var options = productOptionRepository.findVisibleOptionsForDetail(variantId).stream()
+                .map(option -> new ProductVariantDetailResponseDto.Option(
+                        option.getId(), option.getSize(), variant.getPrice() + option.getAdditionalPrice(),
+                        variant.getProductVariantStatus() == ProductVariantStatus.ON_SALE
+                                && option.getStatus() == ProductOptionStatus.AVAILABLE
+                                && option.getInventories().stream().anyMatch(stock -> stock.getAvailableQuantity() > 0)))
+                .toList();
+        var summary = reviewRepository.summarizeActiveReviews(variantId);
+        var reviews = reviewRepository.findRecentActiveReviews(variantId, PageRequest.of(0, DETAIL_REVIEW_LIMIT)).stream()
+                .map(review -> new ProductVariantDetailResponseDto.ReviewItem(
+                        review.getId(), review.getRating(), review.getContent(),
+                        review.getOrderItem().getProductOption().getSize(), review.getCreatedAt()))
+                .toList();
+
+        return new ProductVariantDetailResponseDto(
+                product.getId(), variantId, variant.getVariantName(), product.getProductCategory(),
+                product.getProductDescription(), variant.getModelNumber(), variant.getColor(), variant.getPrice(),
+                variant.getProductVariantStatus(),
+                new ProductVariantDetailResponseDto.BrandInfo(brand.getId(), brand.getBrandName(), brand.getBrandImageURL()),
+                images, otherVariants, options,
+                new ProductVariantDetailResponseDto.ReviewSummary(summary.getReviewCount(), summary.getAverageRating()),
+                reviews
+        );
+    }
+
+    private String thumbnailUrl(ProductVariant variant) {
+        return variant.getImages().stream()
+                .filter(image -> image.getImageType() == ProductImageType.THUMBNAIL)
+                .min(Comparator.comparing(ProductImage::getDisplayOrder))
+                .map(ProductImage::getImageUrl)
+                .orElse(null);
     }
 }
