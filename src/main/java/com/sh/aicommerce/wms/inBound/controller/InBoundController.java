@@ -8,6 +8,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 
 @RestController
 @RequiredArgsConstructor
@@ -19,7 +21,7 @@ public class InBoundController {
 
     // 상품 입고
     @PostMapping("")
-    public ResponseEntity<?> inBoundProduct(@RequestBody @Valid InboundRequestDto inboundRequestDto) {
+    public ResponseEntity<?> inBoundProduct(@RequestBody @Valid List<InboundRequestDto> inboundRequestDto) {
         return ResponseEntity.ok(inboundService.inBoundProduct(inboundRequestDto));
     }
 }

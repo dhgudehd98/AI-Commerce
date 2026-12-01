@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.UUID;
 
 
@@ -42,7 +43,7 @@ public class InboundService {
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
-    public ProductInboundResponseRecord inBoundProduct(InboundRequestDto inboundRequestDto) {
+    public ProductInboundResponseRecord inBoundProduct(List<InboundRequestDto> inbounds) {
         /**
          * 상품 입/출고시
          * - Inbound : 입고 내역 저장
@@ -50,44 +51,49 @@ public class InboundService {
          * - StockMovement 에 입/출고 내역 저장
          * - ProductInventory(InventoryService) : 실제 입출고 재고 정산
          */
+        Product product = null;
+        Warehouse warehouse = null;
 
-        Product product = productRepository.findById(inboundRequestDto.getProductId()).orElseThrow(() -> new ProductException("해당 ID에 존재하는 상품이 없습니다. 상품 ID : " + inboundRequestDto.getProductId()));
-        Warehouse warehouse = warehouseRepository.findById(inboundRequestDto.getWarehouseId()).orElseThrow(() -> new WarehouseException("해당 창고가 존재하지 않습니다."));
+        for (InboundRequestDto inboundRequestDto : inbounds) {
+            product = productRepository.findById(inboundRequestDto.getProductId()).orElseThrow(() -> new ProductException("해당 ID에 존재하는 상품이 없습니다. 상품 ID : " + inboundRequestDto.getProductId()));
+            warehouse = warehouseRepository.findById(inboundRequestDto.getWarehouseId()).orElseThrow(() -> new WarehouseException("해당 창고가 존재하지 않습니다."));
 
-        //입고 내역 저장
-        Inbound inbound = new Inbound(
-                generateInboundNumber(),  // 입고 번호
-                inboundRequestDto.getInboundType(), // 입고 타입
-                product,
-                warehouse,
-                LocalDateTime.now()
-        );
-        inboundRepository.save(inbound);
+            //입고 내역 저장
+            Inbound inbound = new Inbound(
+                    generateInboundNumber(),  // 입고 번호
+                    inboundRequestDto.getInboundType(), // 입고 타입
+                    product,
+                    warehouse,
+                    LocalDateTime.now()
+            );
+            inboundRepository.save(inbound);
 
-        log.info("[상품 입고 신청] 상품 정보 - 상품 아이디 : {}", inboundRequestDto.getProductId());
+            log.info("[상품 입고 신청] 상품 정보 - 상품 아이디 : {}", inboundRequestDto.getProductId());
 
-        for (ProductVariantInboundReqDto variantDto : inboundRequestDto.getItems()) {
-            ProductVariant variant = variantRepository.findByIdAndProductId(variantDto.getProductVariantId(), product.getId()).orElseThrow(() -> new ProductException("해당 정보와 일치하지는 Variant가 존재하지 않습니다."));
+            for (ProductVariantInboundReqDto variantDto : inboundRequestDto.getItems()) {
+                ProductVariant variant = variantRepository.findByIdAndProductId(variantDto.getProductVariantId(), product.getId()).orElseThrow(() -> new ProductException("해당 정보와 일치하지는 Variant가 존재하지 않습니다."));
 
-            for (ProductOptionInboundReqDto optionDto : variantDto.getOptions()) {
-                log.info("[상품 입고 신청 상세 정보] 상품 Variant ID : {}, 상품 옵션 ID : {}", variantDto.getProductVariantId(), optionDto.getProductOptionId());
-                ProductOption option = productOptionRepository.findByProductIdAndNoHiddenProductOption(optionDto.getProductOptionId(), product.getId(), variantDto.getProductVariantId()).orElseThrow(() -> new ProductException("해당 정보와 일치하지 않는 상품이 존재하지 않습니다."));
-                productInventoryService.inBoundProduct(inboundRequestDto.getInboundType(), product, variant, option, warehouse, optionDto.getInboundCount(), optionDto.getSafetyQuantity(), inbound.getId());
+                for (ProductOptionInboundReqDto optionDto : variantDto.getOptions()) {
+                    log.info("[상품 입고 신청 상세 정보] 상품 Variant ID : {}, 상품 옵션 ID : {}", variantDto.getProductVariantId(), optionDto.getProductOptionId());
+                    ProductOption option = productOptionRepository.findByProductIdAndNoHiddenProductOption(optionDto.getProductOptionId(), product.getId(), variantDto.getProductVariantId()).orElseThrow(() -> new ProductException("해당 정보와 일치하지 않는 상품이 존재하지 않습니다."));
+                    productInventoryService.inBoundProduct(inboundRequestDto.getInboundType(), product, variant, option, warehouse, optionDto.getInboundCount(), optionDto.getSafetyQuantity(), inbound.getId());
 
-                InboundItem inboundItem = new InboundItem(
-                        inbound,
-                        option,
-                        optionDto.getInboundCount(),
-                        LocalDateTime.now()
-                );
+                    InboundItem inboundItem = new InboundItem(
+                            inbound,
+                            option,
+                            optionDto.getInboundCount(),
+                            LocalDateTime.now()
+                    );
 
-                inboundItemRepository.save(inboundItem);
+                    inboundItemRepository.save(inboundItem);
+                }
             }
-        }
 
-        eventPublisher.publishEvent(
-                new ProductIndexEventRecord(product.getId(), "INBOUND")
-        );
+            eventPublisher.publishEvent(
+                    new ProductIndexEventRecord(product.getId(), "INBOUND")
+            );
+
+        }
 
         return new ProductInboundResponseRecord(
                 product.getId(),
@@ -95,6 +101,7 @@ public class InboundService {
                 "Y",
                 "상품이 성공적으로 입고 완료되었습니다."
         );
+
     }
 
     public String generateInboundNumber() {
