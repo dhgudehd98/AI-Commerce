@@ -9,14 +9,17 @@ import com.sh.aicommerce.toss.dto.transaction.TransactionResponseDto;
 import com.sh.aicommerce.toss.service.TossAPIService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.view.RedirectView;
+import org.springframework.web.util.UriComponentsBuilder;
 
 @Controller
 @RequestMapping("/api/toss")
@@ -27,20 +30,32 @@ public class TossAPIController {
     private final TossAPIService tossAPIService;
     private final PaymentService paymentService;
 
+    @Value("${commerce.frontend.origin:http://localhost:5173}")
+    private String frontendOrigin;
+
 
     @GetMapping("/pay/success")
-    public String payByTossWidget(
+    public ModelAndView payByTossWidget(
             @RequestParam("orderId") String orderNumber,
             @RequestParam("paymentKey") String paymentKey,
             @RequestParam("amount") Integer amount,
-            Model model
+            @RequestParam(name = "checkout", defaultValue = "false") boolean checkout
     ) throws JsonProcessingException {
         log.info("[토스 페이먼츠 응답 데이터] OrderNumber : {}, PaymentKey : {}. Amount : {}", orderNumber, paymentKey, amount);
 
         TossPaymentSuccessResponseDto tossPaymentSuccessResponseDto = paymentService.payByTossWidget(orderNumber, paymentKey, amount);
-        model.addAttribute("payment", tossPaymentSuccessResponseDto);
-
-        return "toss/pay-success";
+        if (checkout) {
+            String location = UriComponentsBuilder.fromUriString(frontendOrigin)
+                    .pathSegment("order", "complete", orderNumber)
+                    .build()
+                    .encode()
+                    .toUriString();
+            RedirectView redirect = new RedirectView(location, false, false);
+            redirect.setStatusCode(HttpStatus.SEE_OTHER);
+            redirect.setExposeModelAttributes(false);
+            return new ModelAndView(redirect);
+        }
+        return new ModelAndView("toss/pay-success", "payment", tossPaymentSuccessResponseDto);
     }
 
     @GetMapping("/pay/fail")

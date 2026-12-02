@@ -21,6 +21,7 @@ import com.sh.aicommerce.order.orderRepository.OrderRepository;
 import com.sh.aicommerce.payment.dto.request.CardBillingPaymentRequestDto;
 import com.sh.aicommerce.payment.dto.request.PaymentBillingCardRequestDto;
 import com.sh.aicommerce.payment.dto.request.PaymentRequestDto;
+import com.sh.aicommerce.payment.dto.response.CustomerPaymentResultDto;
 import com.sh.aicommerce.payment.dto.response.PaymentCardResultDto;
 import com.sh.aicommerce.payment.dto.response.PgPaymentSuccessResponseDto;
 import com.sh.aicommerce.payment.dto.response.PreparePaymentResultDto;
@@ -68,6 +69,14 @@ public class PaymentService {
 
     private final TransactionTemplate transactionTemplate;
     private final StringRedisTemplate paymentLockTemplate;
+    @Transactional(readOnly = true)
+    public Optional<CustomerPaymentResultDto> findCustomerPaymentResult(String orderNumber, Long memberId) {
+        return paymentRepository.findByOrder_OrderNumberAndOrder_Member_Id(orderNumber, memberId)
+                .map(payment -> new CustomerPaymentResultDto(
+                        orderNumber, payment.getStatus(), payment.getPaymentMethod(), payment.getAmount(), payment.getPaidAt(),
+                        payment.getOrder().getOrderItems().stream().map(CustomerPaymentResultDto.Item::from).toList()));
+    }
+
     private static final String PAYMENT_LOCK_KEY = "lock:payment:orderNumber:";
     private static final Duration PAYMENT_LOCK_TTL = Duration.ofSeconds(60); // 락 유지시간 60초
 
