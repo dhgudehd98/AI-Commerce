@@ -77,4 +77,8 @@ public class Delivery {
     public void paymentFailUpdateStatus() {
         this.deliveryStatus = DeliveryStatus.PAYMENT_FAIL;
     }
+
+    public void updateStatusToUserAbandoned() {
+        this.deliveryStatus = DeliveryStatus.USER_ABANDONED;
+    }
 }

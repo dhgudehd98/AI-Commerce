@@ -36,4 +36,13 @@ public interface PaymentAttemptRepository extends JpaRepository<PaymentAttempt, 
     where pa.orderNumber = :orderNumber
     """)
     Optional<PaymentAttempt> findPaymentAttemptByOrderNumber(String orderNumber);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+    select pa
+    from PaymentAttempt pa
+    where pa.orderNumber = :orderNumber
+    and pa.status = 'READY'
+    """)
+    Optional<PaymentAttempt> findPaymentAttemptByOrderNumberForUpdate(@Param("orderNumber")String orderNumber);
 }

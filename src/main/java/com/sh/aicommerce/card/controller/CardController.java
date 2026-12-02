@@ -18,17 +18,15 @@ public class CardController {
 
     @GetMapping("")
     public ResponseEntity<?> getCardInPayment(
-//            Authentication authentication
+            Authentication authentication
     ) {
-        Long memberId = 1L;
-        return ResponseEntity.ok(new SavedCardResultDto(cardService.getCardInPayment(memberId)));
+        return ResponseEntity.ok(new SavedCardResultDto(cardService.getCardInPayment((Long)authentication.getPrincipal())));
     }
 
     @GetMapping("/list")
     public ResponseEntity<?> getCardListInPayment(
-//            Authentication authentication
+            Authentication authentication
     ) {
-        Long memberId = 1L;
-        return ResponseEntity.ok(cardService.getCardListInPayment(memberId));
+        return ResponseEntity.ok(cardService.getCardListInPayment((Long)authentication.getPrincipal()));
     }
 }

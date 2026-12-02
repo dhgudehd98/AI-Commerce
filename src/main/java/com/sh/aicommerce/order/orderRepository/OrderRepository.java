@@ -15,17 +15,6 @@ import java.util.Optional;
 @Repository
 public interface OrderRepository extends JpaRepository<Orders, Long> {
 
-    @Query(
-    """
-    select o
-    from Orders o
-    join fetch o.payment p
-    where
-        o.orderNumber = :orderNumber and
-        o.status = 'CREATED'
-    """)
-    Optional<Orders> findByAndOrderNumberAndStatusWithPayment(@Param("orderNumber") String orderNumber);
-
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
     select o

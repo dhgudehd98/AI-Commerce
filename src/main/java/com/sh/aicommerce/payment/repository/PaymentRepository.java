@@ -30,23 +30,23 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     p.paymentMethod = 'TOSS' and
     p.amount = :amount and
     o.orderNumber = :orderNumber and
-    o.status = 'CREATED'
+    o.status = 'PENDING_PAYMENT'
     """)
     public Optional<Payment> findPaymentForUpdatePaymentStatusForUpdateInWidget(@Param("amount")Integer amount, @Param("orderNumber") String orderNumber);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
     select p
-    from Payment p 
+    from Payment p
     join fetch p.order o
     where
-    p.status = 'CONFIRMING' and
+    p.status = 'PROCESSING' and
     p.paymentMethod = 'TOSS' and   
     p.amount = :amount and
     o.orderNumber = :orderNumber and
-    o.status = 'CREATED' 
+    o.status = 'PENDING_PAYMENT' 
     """)
-    Optional<Payment> findConfirmingPaymentWithOrderByOrderNumberForUpdateInWidget(@Param("amount") Integer amount, @Param("orderNumber")String orderNumber);
+    Optional<Payment> findProcessingPaymentWithOrderByOrderNumberForUpdateInWidget(@Param("amount") Integer amount, @Param("orderNumber")String orderNumber);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
@@ -57,7 +57,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     p.status = 'READY' and
     p.paymentMethod = 'SAVED_CARD' and
     o.orderNumber = :orderNumber and
-    o.status = 'CREATED' and
+    o.status = 'PENDING_PAYMENT' and
     o.member.id = :memberId
     """)
     Optional<Payment> findPaymentForUpdatePaymentStatusCardForUpdateInBillingCard(@Param("orderNumber")String orderNumber, @Param("memberId") Long memberId);
@@ -140,22 +140,6 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     """
     )
     Optional<Payment> findPaymentWithOrderByOrderNumber(@Param("orderNumber")String orderNumber);
-
-
-
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query(
-            """
-            select p
-            from Payment p
-            join fetch p.order o
-            where p.id =:paymentId
-            and p.status = 'CONFIRMING'
-            and p.updatedAt <= :expiredAt
-            and o.status = 'CREATED'
-            """
-    )
-    Optional<Payment> findExpiredPaymentForUpdate(@Param("paymentId")Long paymentId,@Param("expiredAt") LocalDateTime expiredAt);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
@@ -264,4 +248,14 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     )
     Page<AdminPaymentListResponseDto> findPaymentAll(Pageable pageable);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+    select p
+    from Payment p
+    join fetch p.order o
+    where o.orderNumber = :orderNumber
+    and o.member.id = :memberId
+    """)
+    Optional<Payment> findPaymentForCloseForUpdate(
+            @Param("orderNumber") String orderNumber, @Param("memberId") Long memberId);
 }
