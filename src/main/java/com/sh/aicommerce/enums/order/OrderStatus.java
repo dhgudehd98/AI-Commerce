@@ -6,6 +6,7 @@ import lombok.Getter;
 public enum OrderStatus {
 
     PENDING_PAYMENT("결제 대기"),     // 결제 대기: Orders 생성 및 재고 예약 완료, PG 승인 전
+    USER_ABORTED("사용자 결제 중단 요청"), // 결제 진행중 사용자 요청에 의해서 결제 중단
 
     PAYMENT_PROCESSING("결제 진행중"),  // 결제 진행 중: PG 승인 요청 중이거나 결과 확인이 필요한 상태
 

@@ -531,7 +531,7 @@
 
         if (savedCardCache === null) {
             try {
-                const res = await fetch("/api/card");
+                const res = await fetch("/api/card/thyme");
                 if (!res.ok) throw new Error("요청 실패");
                 const data = await res.json(); // { card: { cardId, cardName, maskedCardNumber, billingKey } }
                 savedCardCache = data.card;
@@ -587,7 +587,7 @@
 
         if (cardListCache === null) {
             try {
-                const res = await fetch("/api/card/list");
+                const res = await fetch("/api/card/thyme/list");
                 if (!res.ok) throw new Error("요청 실패");
                 cardListCache = await res.json(); // [{ cardId, cardName, maskedCardNumber, defaultCard }, ...]
             } catch (e) {

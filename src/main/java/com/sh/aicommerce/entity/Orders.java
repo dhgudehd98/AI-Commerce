@@ -114,4 +114,8 @@ public class Orders {
     public void updateStatusToPaymentFailed() {
         this.status = OrderStatus.PAYMENT_FAILED;
     }
+
+    public void updateStatusToUserAbandoned() {
+        this.status = OrderStatus.USER_ABORTED;
+    }
 }

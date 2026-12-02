@@ -29,6 +29,15 @@ public class OrderController {
 
 
     @GetMapping("/sheet/{variantId}")
+    public ResponseEntity<?> orderSheet(
+            @PathVariable Long variantId,
+            @RequestParam Long optionId,
+            Authentication authentication
+    ) {
+        return ResponseEntity.ok(orderService.orderSheet((Long) authentication.getPrincipal(), variantId, optionId));
+    }
+
+    @GetMapping("/sheet1/{variantId}")
     public String orderSheet(
             @PathVariable Long variantId,
             @RequestParam Long optionId,

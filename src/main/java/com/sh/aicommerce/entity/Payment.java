@@ -258,4 +258,10 @@ public class Payment {
         this.status = PaymentStatus.PAID;
         this.updatedAt = LocalDateTime.now();
     }
+
+    public void updateStatusToUserAbandoned(String message) {
+        this.status = PaymentStatus.USER_ABORTED;
+        this.failReason = message;
+        this.updatedAt = LocalDateTime.now();
+    }
 }

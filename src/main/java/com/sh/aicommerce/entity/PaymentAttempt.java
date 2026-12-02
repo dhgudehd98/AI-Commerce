@@ -114,4 +114,10 @@ public class PaymentAttempt {
         this.failureCode = errorCode;
         this.failureMessage = errorMessage;
     }
+
+    public void updateAttemptStatusToUserAbandoned(String code, String message) {
+        this.status = PaymentAttemptStatus.USER_ABANDONED;
+        this.failureCode = code;
+        this.failureMessage = message;
+    }
 }

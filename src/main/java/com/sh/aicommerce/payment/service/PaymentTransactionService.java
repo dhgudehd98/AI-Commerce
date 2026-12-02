@@ -4,13 +4,18 @@ package com.sh.aicommerce.payment.service;
 import com.sh.aicommerce.auth.repository.AuthRepository;
 import com.sh.aicommerce.card.repository.CardRepository;
 import com.sh.aicommerce.common.exception.payment.PaymentException;
+import com.sh.aicommerce.common.exception.paymentAttempt.PaymentAttemptException;
 import com.sh.aicommerce.common.exception.product.ProductException;
+import com.sh.aicommerce.common.exception.productInventory.ProductInventoryException;
 import com.sh.aicommerce.common.exception.refund.RefundException;
 import com.sh.aicommerce.entity.*;
+import com.sh.aicommerce.enums.order.OrderStatus;
+import com.sh.aicommerce.enums.payment.PaymentMethod;
 import com.sh.aicommerce.enums.payment.PaymentStatus;
 import com.sh.aicommerce.orderCancellation.repository.OrderCancellationRepository;
 import com.sh.aicommerce.orderCancellation.service.OrderCancellationService;
 import com.sh.aicommerce.payment.repository.PaymentRepository;
+import com.sh.aicommerce.paymentAttempt.repository.PaymentAttemptRepository;
 import com.sh.aicommerce.refund.service.RefundService;
 import com.sh.aicommerce.toss.dto.payment.request.TossPaymentRequestDto;
 import com.sh.aicommerce.toss.dto.response.CancelResponseDto;
@@ -32,6 +37,7 @@ import java.util.Objects;
 public class PaymentTransactionService {
 
     private final PaymentRepository paymentRepository;
+    private final PaymentAttemptRepository attemptRepository;
     private final ProductInventoryRepository inventoryRepository;
     private final TossPaymentLogRepository logRepository;
     private final CardRepository cardRepository;
@@ -72,7 +78,7 @@ public class PaymentTransactionService {
     public void applyPaymentByTossWidget(TossPaymentSuccessResponseDto response, TossPaymentRequestDto request) {
 
         log.info("[토스 페이먼츠] 결제 승인 완료 TossPaymentLog 내역 생성 및 Payment, Orders에 대한 내역 업데이트 시작");
-        Payment payment = paymentRepository.findConfirmingPaymentWithOrderByOrderNumberForUpdateInWidget(request.getAmount(), request.getOrderId()).orElseThrow(() -> new PaymentException("해당 결제 정보가 존재하지 않습니다."));
+        Payment payment = paymentRepository.findProcessingPaymentWithOrderByOrderNumberForUpdateInWidget(request.getAmount(), request.getOrderId()).orElseThrow(() -> new PaymentException("해당 결제 정보가 존재하지 않습니다."));
         Orders order = payment.getOrder();
 
         TossPaymentLog tossPaymentLog = TossPaymentLog.confirmSuccess(payment, response, 200, request.toString(), response.toString());
@@ -267,4 +273,52 @@ public class PaymentTransactionService {
     }
 
 
+    /**
+     * 토스 위젯으로 결제를 취소 한 경우
+     */
+    @Transactional
+    public ClosePaymentResult closePay(Long memberId, String orderNumber, String code, String message) {
+        Payment payment = paymentRepository.findPaymentForCloseForUpdate(orderNumber, memberId).orElse(null);
+
+        if (payment == null) {
+            return ClosePaymentResult.NOT_FOUND;
+        }
+
+        Orders order = payment.getOrder();
+        if (payment.getPaymentMethod() != PaymentMethod.TOSS) {
+            return ClosePaymentResult.CONFLICT;
+        }
+
+        if (payment.getStatus() == PaymentStatus.USER_ABORTED && order.getStatus() == OrderStatus.USER_ABORTED) {
+            return ClosePaymentResult.CLOSED;
+        }
+
+        if (payment.getStatus() != PaymentStatus.READY || order.getStatus() != OrderStatus.PENDING_PAYMENT) {
+            return ClosePaymentResult.CONFLICT;
+        }
+
+        PaymentAttempt attempt = attemptRepository.findPaymentAttemptByOrderNumberForUpdate(orderNumber)
+                .orElseThrow(() -> new PaymentAttemptException("주문번호에 일치하는 승인 시도 내역이 존재하지 않습니다."));
+
+        // 예약된 재고 원상 복구
+        for (OrderItem item : order.getOrderItems()) {
+            Long optionId = item.getProductOption().getId();
+
+            ProductInventory inventory = inventoryRepository.findProductInventoryByOptionIdForUpdate(optionId)
+                    .orElseThrow(() -> new ProductInventoryException("현재 상품의 재고 정보가 존재하지 않습니다."));
+
+            inventory.updateReleasedReservationQuantity(item.getQuantity());
+        }
+
+        // Payment, Order의 상태 값 업데이트
+        payment.updateStatusToUserAbandoned(message);
+        order.updateStatusToUserAbandoned();
+        attempt.updateAttemptStatusToUserAbandoned(code, message);
+        order.getDelivery().updateStatusToUserAbandoned();
+        return ClosePaymentResult.CLOSED;
+    }
+
+    public enum ClosePaymentResult {
+        CLOSED, NOT_FOUND, CONFLICT
+    }
 }

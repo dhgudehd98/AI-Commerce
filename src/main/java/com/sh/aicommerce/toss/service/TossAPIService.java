@@ -45,4 +45,10 @@ public class TossAPIService {
 
         paymentTransactionService.payFailTossPayment(orderNumber, errorMessage);
     }
+
+    public PaymentTransactionService.ClosePaymentResult closePay(
+            Long memberId, String orderNumber, String code, String message
+    ) {
+        return paymentTransactionService.closePay(memberId, orderNumber, code, message);
+    }
 }

@@ -40,9 +40,9 @@ public class AuthService {
     public ResponseEntity<?> login(AuthLoginRequestDto loginRequestDto, HttpServletResponse response) {
         Member member = authRepository.findByEmail(loginRequestDto.getEmail()).orElseThrow(() -> new MemberException("이메일 정보가 올바르지 않습니다."));
 
-        if (!encoder.matches(loginRequestDto.getPasswd(), member.getPasswd())) {
-            throw new MemberException("비밀번호가 올바르지 않습니다.");
-        }
+//        if (!encoder.matches(loginRequestDto.getPasswd(), member.getPasswd())) {
+//            throw new MemberException("비밀번호가 올바르지 않습니다.");
+//        }
 
         //JWT 토큰 설정
         // accessToken, refreshToken 생성

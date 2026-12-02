@@ -8,9 +8,12 @@ import com.sh.aicommerce.payment.service.PaymentService;
 import lombok.RequiredArgsConstructor;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
 
 @RestController
 @RequiredArgsConstructor
@@ -24,10 +27,12 @@ public class PaymentController {
     public ResponseEntity<?> prepare(
             @RequestBody PaymentRequestDto paymentRequestDto,
             @PathVariable(name = "variantId") Long variantId,
-            @RequestParam("optionId") Long optionId
-//            Authentication authentication
+            @RequestParam("optionId") Long optionId,
+            Authentication authentication
     ) {
-        Long memberId = 1L;
+        if (authentication == null || !(authentication.getPrincipal() instanceof Long memberId)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "로그인이 필요합니다."));
+        }
         log.info("[PAYMENT] stage=PREPARE event=RECEIVED orderNumber={} memberId={} variantId={} optionId={} method={}",
                 paymentRequestDto.getOrderNumber(), memberId, variantId, optionId, paymentRequestDto.getPaymentMethod());
         return ResponseEntity.ok(paymentService.getPaymentLockByOrderNumber(memberId, variantId, optionId, paymentRequestDto));
@@ -46,9 +51,12 @@ public class PaymentController {
 
     @PostMapping("cardBilling")
     public ResponseEntity<?> payCard(
-            @Valid @RequestBody CardBillingPaymentRequestDto request
+            @Valid @RequestBody CardBillingPaymentRequestDto request,
+            Authentication authentication
     ) {
-        Long memberId = 1L;
+        if (authentication == null || !(authentication.getPrincipal() instanceof Long memberId)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "로그인이 필요합니다."));
+        }
         return ResponseEntity.ok(paymentService.adjustPaymentResult(memberId, request));
     }
 }
