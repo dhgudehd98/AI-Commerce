@@ -1,9 +1,12 @@
 package com.sh.aicommerce.product.controller;
 
 import com.sh.aicommerce.product.dto.request.ProductCreateRequestDto;
+import com.sh.aicommerce.product.dto.response.ProductResponseDto;
+import com.sh.aicommerce.enums.product.ProductCategory;
 import com.sh.aicommerce.product.service.ProductService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -11,6 +14,7 @@ import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
+@Slf4j
 @RequestMapping("/api/product")
 public class ProductController {
 
@@ -37,6 +41,16 @@ public class ProductController {
             @PathVariable Long variantId
     ) {
         return ResponseEntity.ok(productService.deleteProduct(variantId));
+    }
+
+    @GetMapping("/category/{category}")
+    public List<ProductResponseDto> getProductByCategory(
+            @RequestParam(required = false) Long lastId,
+            @RequestParam(required = false) Integer lastPrice,
+            @RequestParam(required = false) String sort,
+            @PathVariable ProductCategory category
+    ) {
+        return productService.getProductByCategory(category, lastId, lastPrice, sort);
     }
 
 }
