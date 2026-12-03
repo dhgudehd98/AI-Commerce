@@ -4,9 +4,11 @@ package com.sh.aicommerce.order.controller;
 import com.sh.aicommerce.order.dto.OrderCancelRequestDto;
 import com.sh.aicommerce.order.dto.OrderSheetResponseDto;
 import com.sh.aicommerce.order.service.OrderService;
+import com.sh.aicommerce.weather.dto.WeatherApiResponseDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -37,26 +39,6 @@ public class OrderController {
         return ResponseEntity.ok(orderService.orderSheet((Long) authentication.getPrincipal(), variantId, optionId));
     }
 
-    @GetMapping("/sheet1/{variantId}")
-    public String orderSheet(
-            @PathVariable Long variantId,
-            @RequestParam Long optionId,
-            Model model
-//      Authentication authentication
-    ) {
-        Long memberId = 1L;
-//  Long memberId = (Long) authentication.getPrincipal();
-
-        OrderSheetResponseDto orderSheetResponseDto =
-                orderService.orderSheet(memberId, variantId, optionId);
-
-        model.addAttribute("orderSheet", orderSheetResponseDto);
-        model.addAttribute("widgetSdkClientKey", widgetSdkClientKey);
-        model.addAttribute("billingSdkClientKey", billingSdkClientKey);
-
-        return "order/order-sheet-widget";
-    }
-
     @PostMapping("cancel/{orderId}")
     public ResponseEntity<?> cancel(
             @RequestBody OrderCancelRequestDto requestDto,
@@ -65,5 +47,28 @@ public class OrderController {
         Long memberId = 1L;
         return ResponseEntity.ok(orderService.cancel(memberId, orderId, requestDto));
     }
+
+    @GetMapping("list")
+    public ResponseEntity<?> orderList(
+            Authentication authentication
+    ) {
+        if (authentication == null || !(authentication.getPrincipal() instanceof Long memberId)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        return ResponseEntity.ok(orderService.orderList(memberId));
+    }
+
+    @GetMapping("/{orderNumber}")
+    public ResponseEntity<?> orderDetail(
+            @PathVariable String orderNumber,
+            Authentication authentication
+    ) {
+        if (authentication == null || !(authentication.getPrincipal() instanceof Long memberId)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        return ResponseEntity.of(orderService.orderDetailInfo(memberId, orderNumber));
+    }
+
+
 
 }

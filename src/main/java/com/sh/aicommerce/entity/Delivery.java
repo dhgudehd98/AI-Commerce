@@ -3,6 +3,7 @@ package com.sh.aicommerce.entity;
 import com.sh.aicommerce.enums.delivery.DeliveryCompany;
 import com.sh.aicommerce.enums.delivery.DeliveryStatus;
 import com.sh.aicommerce.order.dto.Receiver;
+import com.sh.aicommerce.order.dto.ReceiverMethod;
 import com.sh.aicommerce.payment.dto.request.PaymentRequestDto;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -45,6 +46,12 @@ public class Delivery {
     private String addressDetail;
 
     @Enumerated(EnumType.STRING)
+    private ReceiverMethod receiverMethod;
+
+    @Column(length = 1000)
+    private String deliveryRequestMessage;
+
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private DeliveryCompany deliveryCompany;
 
@@ -69,6 +76,8 @@ public class Delivery {
         delivery.zipCode = receiver.getZipCode();
         delivery.address = receiver.getAddress();
         delivery.addressDetail = receiver.getAddressDetail();
+        delivery.receiverMethod = receiver.getReceiverMethod();
+        delivery.deliveryRequestMessage = receiver.getDeliveryRequestMessage();
         delivery.createdAt = LocalDateTime.now();
 
         return delivery;
