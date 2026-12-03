@@ -5,6 +5,7 @@ import com.sh.aicommerce.entity.Orders;
 import com.sh.aicommerce.entity.Payment;
 import com.sh.aicommerce.enums.delivery.DeliveryCompany;
 import com.sh.aicommerce.enums.delivery.DeliveryStatus;
+import com.sh.aicommerce.enums.order.OrderStatus;
 import com.sh.aicommerce.enums.payment.CardCompany;
 import com.sh.aicommerce.enums.payment.PaymentMethod;
 import com.sh.aicommerce.enums.payment.PaymentStatus;
@@ -15,20 +16,22 @@ import java.time.LocalDateTime;
 public record OrderDetailResponseDto(
         Long orderId, String orderNumber, String orderStatus, LocalDateTime orderedAt,
         ProductInfo product, OutboundStatus outboundStatus,
-        DeliveryInfo delivery, PaymentInfo payment
+        DeliveryInfo delivery, PaymentInfo payment, boolean reviewWritable
 ) {
     public OrderDetailResponseDto(
-            Orders order, Long variantId, Long optionId, String productName, String brandName,
+            Orders order, Long orderItemId, Long variantId, Long optionId, String productName, String brandName,
             String size, String imageUrl, Integer quantity, Integer productAmount,
-            OutboundStatus outboundStatus, Delivery delivery, Payment payment
+            OutboundStatus outboundStatus, Delivery delivery, Payment payment, Long existingReviewId
     ) {
         this(order.getId(), order.getOrderNumber(), order.getStatus().getStatus(), order.getOrderedAt(),
-                new ProductInfo(variantId, optionId, productName, brandName, size, imageUrl, quantity, productAmount),
-                outboundStatus, DeliveryInfo.from(delivery), PaymentInfo.from(payment));
+                new ProductInfo(orderItemId, variantId, optionId, productName, brandName, size, imageUrl, quantity, productAmount),
+                outboundStatus, DeliveryInfo.from(delivery), PaymentInfo.from(payment),
+                orderItemId != null && existingReviewId == null && order.getStatus() == OrderStatus.DELIVERED
+                        && delivery != null && delivery.getDeliveryStatus() == DeliveryStatus.DELIVERED);
     }
 
     public record ProductInfo(
-            Long variantId, Long optionId, String productName, String brandName,
+            Long orderItemId, Long variantId, Long optionId, String productName, String brandName,
             String size, String imageUrl, Integer quantity, Integer productAmount
     ) {
     }
