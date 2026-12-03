@@ -8,6 +8,7 @@ import com.sh.aicommerce.payment.service.PaymentService;
 import lombok.RequiredArgsConstructor;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -22,6 +23,17 @@ import java.util.Map;
 public class PaymentController {
 
     private final PaymentService paymentService;
+
+    @GetMapping("/result/{orderNumber}")
+    public ResponseEntity<?> getPaymentResult(@PathVariable String orderNumber, Authentication authentication) {
+        if (authentication == null || !(authentication.getPrincipal() instanceof Long memberId)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        return paymentService.findCustomerPaymentResult(orderNumber, memberId)
+                .map(result -> ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(result))
+                .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).cacheControl(CacheControl.noStore()).build());
+    }
 
     @PostMapping("{variantId}")
     public ResponseEntity<?> prepare(

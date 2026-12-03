@@ -20,6 +20,8 @@ import java.util.Optional;
 @Repository
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
+    Optional<Payment> findByOrder_OrderNumberAndOrder_Member_Id(String orderNumber, Long memberId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
     select p
