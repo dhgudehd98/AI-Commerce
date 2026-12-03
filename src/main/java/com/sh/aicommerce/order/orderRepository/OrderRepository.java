@@ -117,6 +117,7 @@ public interface OrderRepository extends JpaRepository<Orders, Long> {
     where o.member.id = :memberId
     and o.status in (
         com.sh.aicommerce.enums.order.OrderStatus.PAID,
+        com.sh.aicommerce.enums.order.OrderStatus.DELIVERED,
         com.sh.aicommerce.enums.order.OrderStatus.CANCEL_REQUEST,
         com.sh.aicommerce.enums.order.OrderStatus.CANCELING,
         com.sh.aicommerce.enums.order.OrderStatus.CANCELED,
@@ -127,11 +128,12 @@ public interface OrderRepository extends JpaRepository<Orders, Long> {
     List<OrderListResponseRecord> findOrderListByMemberId(@Param("memberId") Long memberId);
     @Query("""
     select new com.sh.aicommerce.order.dto.OrderDetailResponseDto(
-        o, variant.id, opt.id, item.productNameSnapshot, item.brandNameSnapshot,
+        o, item.id, variant.id, opt.id, item.productNameSnapshot, item.brandNameSnapshot,
         opt.size, thumbnail.imageUrl, item.quantity, item.lineTotalPrice,
-        ob.outBoundStatus, d, p
+        ob.outBoundStatus, d, p, review.id
     )
     """ + CUSTOMER_ORDER_JOINS + """
+    left join Review review on review.orderItem = item
     where o.member.id = :memberId and o.orderNumber = :orderNumber
     """)
     Optional<OrderDetailResponseDto> findOrderDetailByOrderNumberAndMemberId(
