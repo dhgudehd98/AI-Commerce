@@ -1,6 +1,7 @@
 package com.sh.aicommerce.order.service;
 
 
+import com.sh.aicommerce.admin.Order.dto.response.OrdersListResponseDto;
 import com.sh.aicommerce.auth.repository.AuthRepository;
 import com.sh.aicommerce.common.exception.auth.AuthException;
 import com.sh.aicommerce.common.exception.order.OrderException;
@@ -24,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -140,6 +142,18 @@ public class OrderService {
         }
     }
 
+    @Transactional(readOnly = true)
+    public List<OrderListResponseRecord> orderList(Long memberId) {
+        validateMember(memberId);
+        return orderRepository.findOrderListByMemberId(memberId);
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<OrderDetailResponseDto> orderDetailInfo(Long memberId, String orderNumber) {
+        validateMember(memberId);
+        return orderRepository.findOrderDetailByOrderNumberAndMemberId(memberId, orderNumber);
+    }
+
     private Member validateMember(Long memberId) {
         return authRepository.findById(memberId).orElseThrow(() -> new AuthException("존재하지 않는 회원입니다."));
     }
@@ -148,4 +162,5 @@ public class OrderService {
         return orderRepository.findByIdWithLock(orderId)
                 .orElseThrow(() -> new OrderException("해당 ID에 일치하는 주문번호가 존재하지 않습니다." + orderId));
     }
+
 }
