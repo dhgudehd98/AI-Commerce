@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
 public record OrderDetailResponseDto(
         Long orderId, String orderNumber, String orderStatus, LocalDateTime orderedAt,
         ProductInfo product, OutboundStatus outboundStatus,
-        DeliveryInfo delivery, PaymentInfo payment, boolean reviewWritable
+        DeliveryInfo delivery, PaymentInfo payment, boolean reviewWriteAvailable
 ) {
     public OrderDetailResponseDto(
             Orders order, Long orderItemId, Long variantId, Long optionId, String productName, String brandName,

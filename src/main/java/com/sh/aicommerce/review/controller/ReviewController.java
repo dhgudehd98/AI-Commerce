@@ -3,7 +3,9 @@ package com.sh.aicommerce.review.controller;
 import com.sh.aicommerce.review.dto.ReviewRequestDto;
 import com.sh.aicommerce.review.service.ReviewService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -15,9 +17,12 @@ public class ReviewController {
     @PostMapping("{orderItemId}")
     public ResponseEntity<?> createReview(
             @PathVariable("orderItemId") Long orderItemId,
-            @RequestBody ReviewRequestDto request
+            @RequestBody ReviewRequestDto request,
+            Authentication authentication
     ) {
-        Long memberId = 1L;
+        if (authentication == null || !(authentication.getPrincipal() instanceof Long memberId)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
         return ResponseEntity.ok(reviewService.createReview(memberId, orderItemId, request));
     }
 
