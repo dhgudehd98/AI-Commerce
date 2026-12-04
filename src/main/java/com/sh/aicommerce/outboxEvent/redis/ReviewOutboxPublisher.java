@@ -7,6 +7,7 @@ import com.sh.aicommerce.outboxEvent.review.service.ReviewOutboxService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -22,7 +23,7 @@ public class ReviewOutboxPublisher {
     private final ReviewOutboxService outboxService;
     private final ReviewOutBoxEventRepository outBoxEventRepository;
 
-//    @Scheduled(cron = "0 0 * * * *")
+//    @Scheduled(cron = "0 */5 * * * *")
     public void publish() {
         List<Long> outboxes = outboxService.publishReviewEvents();
 
