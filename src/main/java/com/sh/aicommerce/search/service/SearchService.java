@@ -4,8 +4,9 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch.core.SearchResponse;
 import com.sh.aicommerce.brand.es.BrandDocument;
 import com.sh.aicommerce.common.exception.search.SearchException;
-import com.sh.aicommerce.product.es.document.ProductDocument;
 import com.sh.aicommerce.product.es.repository.ProductDocumentRepository;
+import com.sh.aicommerce.behavior.dto.BehaviorEventRequestDto;
+import com.sh.aicommerce.redis.behavior.BehaviorEvent;
 import com.sh.aicommerce.redis.search.SearchRanking;
 import com.sh.aicommerce.search.dto.BrandAutoCompletionDto;
 import com.sh.aicommerce.search.dto.RankingDto;
@@ -25,10 +26,15 @@ public class SearchService {
     private final ElasticsearchClient elasticsearchClient;
     private final ProductDocumentRepository productDocumentRepository;
     private final SearchRanking searchRanking;
+    private final BehaviorEvent behaviorEvent;
 
 
     // 검색 -> 모든 상품 조회
-    public List<SearchResultProductDto> search(String keyword, String sort, List<Object> searchAfter) {
+    public List<SearchResultProductDto> search(Long memberId, Long lastId, String keyword, String sort, List<Object> searchAfter) {
+
+        // 로그인한 회원이 검색어 입력시 -> 행동 이벤트 Redis에 저장
+        if (memberId != null && lastId == null)
+            behaviorEvent.setBehaviorEvent(BehaviorEventRequestDto.searchBehaviorEvent(memberId, keyword));
 
         if (keyword == null || keyword.isBlank()) {
             //! 여기에는 키워드에 대한 값 없이 검색 할 때 어떤 값이 추출하도록 할지 설정
