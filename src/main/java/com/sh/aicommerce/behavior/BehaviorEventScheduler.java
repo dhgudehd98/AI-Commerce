@@ -23,7 +23,7 @@ public class BehaviorEventScheduler {
     private final BehaviorEventService eventService;
 
 
-//    @Scheduled(cron = "*/10 * * * * *")
+    @Scheduled(cron = "*/10 * * * * *")
     public void getBehaviorEvents() {
         log.debug("[행동 이벤트 신규 적재 시작]");
 

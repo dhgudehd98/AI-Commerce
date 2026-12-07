@@ -31,4 +31,14 @@ public class BehaviorEventRequestDto {
                 .occurredAt(LocalDateTime.now())
                 .build();
     }
+
+    public static BehaviorEventRequestDto viewProductBehaviorEvent(Long memberId, Long variantId) {
+        return BehaviorEventRequestDto.builder()
+                .eventId(String.valueOf(UUID.randomUUID()))
+                .eventType(EventType.PRODUCT_VIEW)
+                .memberId(memberId)
+                .payload(Map.of("variantId", String.valueOf(variantId)))
+                .occurredAt(LocalDateTime.now())
+                .build();
+    }
 }
