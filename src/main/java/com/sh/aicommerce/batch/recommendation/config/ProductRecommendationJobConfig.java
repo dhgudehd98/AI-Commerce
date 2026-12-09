@@ -8,6 +8,7 @@ import com.sh.aicommerce.batch.recommendation.processor.CandidateProcessor;
 import com.sh.aicommerce.batch.recommendation.processor.MemberInterestProcessor;
 import com.sh.aicommerce.batch.recommendation.reader.CandidateReader;
 import com.sh.aicommerce.batch.recommendation.reader.MemberInterestReader;
+import com.sh.aicommerce.batch.recommendation.tasklet.PublishRecommendationVersionTasklet;
 import com.sh.aicommerce.batch.recommendation.writer.CandidateWriter;
 import com.sh.aicommerce.batch.recommendation.writer.MemberInterestWriter;
 import com.sh.aicommerce.entity.MemberInterest;
@@ -53,7 +54,7 @@ public class ProductRecommendationJobConfig {
     public Job productRecommendationJob(
             Step calculateMemberInterestStep,
             Step generateProductCandidatesStep,
-//            Step publicRecommendationVersionStep,
+            Step publishRecommendationVersionStep,
             ProductRecommendationJobListener listener
 
     ) {
@@ -68,7 +69,7 @@ public class ProductRecommendationJobConfig {
                 .listener(listener)
                 .start(calculateMemberInterestStep)
                 .next(generateProductCandidatesStep)
-//                .next(publicRecommendationVersionStep)
+                .next(publishRecommendationVersionStep)
                 .build();
     }
 
@@ -154,5 +155,12 @@ public class ProductRecommendationJobConfig {
     @StepScope
     public ItemWriter<RecommendationCandidate> candidateWriter() {
         return new CandidateWriter(candidateRepository);
+    }
+
+    @Bean
+    public Step publishRecommendationVersionStep(PublishRecommendationVersionTasklet tasklet) {
+        return new StepBuilder("publishRecommendationVersionStep", jobRepository)
+                .tasklet(tasklet, transactionManager)
+                .build();
     }
 }
