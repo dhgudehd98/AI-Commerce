@@ -35,9 +35,9 @@ import static org.mockito.ArgumentMatchers.*;
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties={
         "spring.jpa.hibernate.ddl-auto=none","spring.jpa.show-sql=false","logging.level.root=OFF",
         "logging.level.org.hibernate.type.descriptor.sql=OFF","logging.level.org.elasticsearch.client=OFF",
-        "logging.level.com.sh.aicommerce.batch.transactionReconciliation.reader.InternalReconciliationReader=INFO",
-        "logging.level.com.sh.aicommerce.batch.transactionReconciliation.processor.InternalReconciliationProcessor=INFO",
-        "logging.level.com.sh.aicommerce.batch.transactionReconciliation.writer.InternalReconciliationWriter=INFO"})
+        "logging.level.com.sh.aicommerce.batch.transaction.transactionReconciliation.reader.InternalReconciliationReader=INFO",
+        "logging.level.com.sh.aicommerce.batch.transaction.transactionReconciliation.processor.InternalReconciliationProcessor=INFO",
+        "logging.level.com.sh.aicommerce.batch.transaction.transactionReconciliation.writer.InternalReconciliationWriter=INFO"})
 @ContextConfiguration(initializers=PaymentCancellationSandboxTest.TestEnvironment.class)
 @Import(PaymentCancellationSandboxTest.ManualExecution.class)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
