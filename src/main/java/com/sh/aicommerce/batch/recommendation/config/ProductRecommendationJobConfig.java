@@ -1,14 +1,19 @@
 package com.sh.aicommerce.batch.recommendation.config;
 
-import com.sh.aicommerce.auth.repository.AuthRepository;
+import com.sh.aicommerce.batch.recommendation.dto.GenerateProductCandidate;
 import com.sh.aicommerce.batch.recommendation.dto.MemberInterestInput;
-import com.sh.aicommerce.batch.recommendation.listener.MemberInterestStepListener;
 import com.sh.aicommerce.batch.recommendation.listener.ProductRecommendationJobListener;
+import com.sh.aicommerce.batch.recommendation.listener.RecommendationStepListener;
+import com.sh.aicommerce.batch.recommendation.processor.CandidateProcessor;
 import com.sh.aicommerce.batch.recommendation.processor.MemberInterestProcessor;
+import com.sh.aicommerce.batch.recommendation.reader.CandidateReader;
 import com.sh.aicommerce.batch.recommendation.reader.MemberInterestReader;
+import com.sh.aicommerce.batch.recommendation.writer.CandidateWriter;
 import com.sh.aicommerce.batch.recommendation.writer.MemberInterestWriter;
 import com.sh.aicommerce.entity.MemberInterest;
+import com.sh.aicommerce.entity.RecommendationCandidate;
 import com.sh.aicommerce.memberInterest.repository.MemberInterestRepository;
+import com.sh.aicommerce.recommendCandidate.repository.RecommendationCandidateRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.batch.core.ChunkListener;
@@ -38,6 +43,7 @@ public class ProductRecommendationJobConfig {
     private final PlatformTransactionManager transactionManager;
     private final JobRepository jobRepository;
 
+    private final RecommendationCandidateRepository candidateRepository;
     private final MemberInterestRepository interestRepository;
 
     @Value("${recommendation.batch.chunk-size:100}")
@@ -46,7 +52,7 @@ public class ProductRecommendationJobConfig {
     @Bean
     public Job productRecommendationJob(
             Step calculateMemberInterestStep,
-//            Step generateProductCandidatesStep,
+            Step generateProductCandidatesStep,
 //            Step publicRecommendationVersionStep,
             ProductRecommendationJobListener listener
 
@@ -61,7 +67,7 @@ public class ProductRecommendationJobConfig {
                 })
                 .listener(listener)
                 .start(calculateMemberInterestStep)
-//                .next(generateProductCandidatesStep)
+                .next(generateProductCandidatesStep)
 //                .next(publicRecommendationVersionStep)
                 .build();
     }
@@ -71,7 +77,7 @@ public class ProductRecommendationJobConfig {
             ItemStreamReader<MemberInterestInput> interestReader,
             ItemProcessor<MemberInterestInput, MemberInterest> interestProcessor,
             ItemWriter<MemberInterest> interestWriter,
-            MemberInterestStepListener listener
+            RecommendationStepListener listener
     ) {
         return new StepBuilder("calculateMemberInterestStep", jobRepository)
                 .<MemberInterestInput, MemberInterest>chunk(chunkSize, transactionManager)
@@ -107,4 +113,46 @@ public class ProductRecommendationJobConfig {
         return new MemberInterestWriter(interestRepository);
     }
 
+    @Bean
+    public Step generateProductCandidatesStep(
+            ItemStreamReader<GenerateProductCandidate> candidateReader,
+            ItemProcessor<GenerateProductCandidate, RecommendationCandidate> candidateProcessor,
+            ItemWriter<RecommendationCandidate> candidateWriter,
+            RecommendationStepListener listener
+    ) {
+
+        return new StepBuilder("candidateStep", jobRepository)
+                .<GenerateProductCandidate, RecommendationCandidate>chunk(chunkSize,transactionManager)
+                .reader(candidateReader)
+                .processor(candidateProcessor)
+                .writer(candidateWriter)
+                .listener((StepExecutionListener) listener)
+                .listener((ChunkListener) listener)
+                .build();
+
+    }
+
+    @Bean
+    @StepScope
+    public ItemStreamReader<GenerateProductCandidate> candidateReader(
+            @Value("#{jobParameters['startedAt']}") String startedAt
+    ) {
+        LocalDateTime toAt = LocalDateTime.parse(startedAt);
+        LocalDateTime fromAt = toAt.minusDays(7);
+        return new CandidateReader(candidateRepository, fromAt, toAt, chunkSize);
+    }
+
+    @Bean
+    @StepScope
+    public ItemProcessor<GenerateProductCandidate, RecommendationCandidate> candidateProcessor(
+            @Value("#{stepExecution.jobExecution.jobInstance.id}") Long batchId
+    ) {
+        return new CandidateProcessor(batchId);
+    }
+
+    @Bean
+    @StepScope
+    public ItemWriter<RecommendationCandidate> candidateWriter() {
+        return new CandidateWriter(candidateRepository);
+    }
 }

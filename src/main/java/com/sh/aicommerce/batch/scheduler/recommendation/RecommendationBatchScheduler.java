@@ -21,7 +21,7 @@ public class RecommendationBatchScheduler {
     private final JobLauncher jobLauncher;
     private final Job productRecommendationJob;
 
-    @Scheduled(cron = "0 35 16 * * *", zone = "Asia/Seoul")
+    @Scheduled(cron = "0 17 02 * * *", zone = "Asia/Seoul")
     public void runPgTransactionCollection() {
 
         LocalDateTime startedAt = LocalDateTime.now(BATCH_ZONE);
