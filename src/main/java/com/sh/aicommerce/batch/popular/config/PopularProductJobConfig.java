@@ -4,7 +4,7 @@ import com.sh.aicommerce.batch.popular.dto.PopularProductCandidate;
 import com.sh.aicommerce.batch.popular.processor.PopularProcessor;
 import com.sh.aicommerce.batch.popular.reader.PopularReader;
 import com.sh.aicommerce.batch.popular.writer.PopularWriter;
-import com.sh.aicommerce.batch.recommendation.listener.RecommendationStepListener;
+import com.sh.aicommerce.batch.popular.listener.PopularProductStepListener;
 import com.sh.aicommerce.entity.PopularProduct;
 import com.sh.aicommerce.entity.RecommendationPublication;
 import com.sh.aicommerce.popularProduct.repository.PopularProductRepository;
@@ -67,7 +67,7 @@ public class PopularProductJobConfig {
             ItemStreamReader<PopularProductCandidate> candidateReader,
             ItemProcessor<PopularProductCandidate, PopularProduct> candidateProcessor,
             ItemWriter<PopularProduct> candidateWriter,
-            RecommendationStepListener listener
+            PopularProductStepListener listener
     ) {
         return new StepBuilder("calculatePopularProductScoresStep", jobRepository)
                 .<PopularProductCandidate, PopularProduct>chunk(chunkSize, transactionManager)
@@ -106,7 +106,7 @@ public class PopularProductJobConfig {
     @Bean
     public Step publishPopularProductVersionStep(
             RecommendationPublicationRepository publicationRepository,
-            RecommendationStepListener listener
+            PopularProductStepListener listener
     ) {
         return new StepBuilder("publishPopularProductVersionStep", jobRepository)
                 .tasklet((contribution, context) -> {

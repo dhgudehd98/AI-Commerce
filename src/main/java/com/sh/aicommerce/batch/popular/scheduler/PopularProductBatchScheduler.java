@@ -31,7 +31,7 @@ public class PopularProductBatchScheduler {
         this.popularProductJob = popularProductJob;
     }
 
-    @Scheduled(cron = "${popular.batch.cron:0 17 2 * * *}", zone = BATCH_TIME_ZONE)
+    @Scheduled(cron = "0 45 16 * * *", zone = BATCH_TIME_ZONE)
     public void runPopularProductJob() {
         LocalDateTime startedAt = LocalDateTime.now(BATCH_ZONE);
         JobParameters parameters = new JobParametersBuilder()

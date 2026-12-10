@@ -30,7 +30,7 @@ public interface MemberInterestRepository extends JpaRepository<MemberInterest, 
 
             SELECT e.member_id
             FROM member_behavior_event e
-            WHERE e.event_type IN ('PRODUCT_SEARCH', 'PRODUCT_VIEW')
+            WHERE e.event_type IN ('PRODUCT_VIEW')
               AND e.occurred_at >= :fromAt
               AND e.occurred_at < :toAt
               AND e.member_id > :lastMemberId
