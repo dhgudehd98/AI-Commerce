@@ -10,6 +10,7 @@ import com.sh.aicommerce.search.service.SearchService;
 import com.sh.aicommerce.weather.service.WeatherService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -35,10 +36,13 @@ public class SearchController {
             @RequestParam(required = false) String sort,
             @RequestParam(required = false) Long lastId,
             @RequestParam(required = false) Double lastScore,
-            @RequestParam(required = false) Integer lastPrice
+            @RequestParam(required = false) Integer lastPrice,
+            Authentication authentication
     ) {
+        Long memberId = authentication != null ? (Long) authentication.getPrincipal() : null ;
+
         List<Object> searchAfter = ProductSearchSort.createSearchAfter(sort, lastId, lastScore, lastPrice);
-        return searchService.search(keyword, sort, searchAfter);
+        return searchService.search(memberId, lastId,keyword, sort, searchAfter);
     }
 
     // 상품 자동 완성

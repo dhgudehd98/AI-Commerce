@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -48,8 +49,10 @@ public class ProductController {
 
     @GetMapping({"/detail/{variantId}", "/{variantId}"})
     public ProductVariantDetailResponseDto getProductDetail(
-            @PathVariable("variantId") Long variantId
+            @PathVariable("variantId") Long variantId,
+            Authentication authentication
     ) {
-        return productService.getProductDetail(variantId);
+        Long memberId = authentication != null ? (Long) authentication.getPrincipal() : null;
+        return productService.getProductDetail(memberId, variantId);
     }
 }

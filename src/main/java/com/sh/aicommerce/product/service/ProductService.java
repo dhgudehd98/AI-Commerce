@@ -1,6 +1,7 @@
 package com.sh.aicommerce.product.service;
 
 
+import com.sh.aicommerce.behavior.dto.BehaviorEventRequestDto;
 import com.sh.aicommerce.brand.repository.BrandRepository;
 import com.sh.aicommerce.common.exception.brand.BrandException;
 import com.sh.aicommerce.common.exception.product.ProductException;
@@ -21,6 +22,7 @@ import com.sh.aicommerce.product.repository.ProductImageRepository;
 import com.sh.aicommerce.product.repository.ProductRepository;
 import com.sh.aicommerce.product.repository.ProductVariantRepository;
 import com.sh.aicommerce.productOption.repository.ProductOptionRepository;
+import com.sh.aicommerce.redis.behavior.BehaviorEvent;
 import com.sh.aicommerce.review.repository.ReviewRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -48,6 +50,7 @@ public class ProductService {
     private final ProductVariantRepository productVariantRepository;
     private final ProductImageRepository productImageRepository;
     private final ReviewRepository reviewRepository;
+    private final BehaviorEvent behaviorEvent;
 
     private final ApplicationEventPublisher eventPublisher;
 
@@ -213,9 +216,15 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
-    public ProductVariantDetailResponseDto getProductDetail(Long variantId) {
+    public ProductVariantDetailResponseDto getProductDetail(Long memberId, Long variantId) {
+        log.info("회원 정보 : {}", memberId != null ? memberId : "회원정보 없음.");
+        log.info("상품 상세 정보 - 상품 번호 : {}", variantId);
         ProductVariant variant = productVariantRepository.findByIdForDetail(variantId)
                 .orElseThrow(() -> new ProductException("현재 등록되지 않은 상품입니다. 잠시후에 다시 시도하세요."));
+
+        if (memberId != null) {
+            behaviorEvent.setBehaviorEvent(BehaviorEventRequestDto.viewProductBehaviorEvent(memberId, variantId));
+        }
         Product product = variant.getProduct();
         Brand brand = product.getBrand();
         var images = variant.getImages().stream()
