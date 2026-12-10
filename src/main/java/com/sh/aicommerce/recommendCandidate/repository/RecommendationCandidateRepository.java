@@ -1,6 +1,6 @@
 package com.sh.aicommerce.recommendCandidate.repository;
 
-import com.sh.aicommerce.batch.recommendation.dto.GenerateProductCandidate;
+import com.sh.aicommerce.batch.popular.dto.PopularProductCandidate;
 import com.sh.aicommerce.entity.RecommendationCandidate;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -50,7 +50,7 @@ public interface RecommendationCandidateRepository extends JpaRepository<Recomme
     );
 
     @Query("""
-        select new com.sh.aicommerce.batch.recommendation.dto.GenerateProductCandidate(
+        select new com.sh.aicommerce.batch.popular.dto.PopularProductCandidate(
             product.id,
             product.productCategory,
             product.brand.id,
@@ -84,7 +84,7 @@ public interface RecommendationCandidateRepository extends JpaRepository<Recomme
         where product.id in :productIds
         order by product.id
         """)
-    List<GenerateProductCandidate> findProductCandidate(
+    List<PopularProductCandidate> findProductCandidate(
             @Param("fromAt") LocalDateTime fromAt,
             @Param("toAt") LocalDateTime toAt,
             @Param("productIds") List<Long> productIds

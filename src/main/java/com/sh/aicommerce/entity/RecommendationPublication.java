@@ -15,6 +15,7 @@ import lombok.NoArgsConstructor;
 public class RecommendationPublication {
 
     public static final long SINGLETON_ID = 1L;
+    public static final long POPULAR_PRODUCT_ID = 2L;
 
     @Id
     private Long id;

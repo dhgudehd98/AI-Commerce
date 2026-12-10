@@ -1,6 +1,6 @@
-package com.sh.aicommerce.batch.recommendation.reader;
+package com.sh.aicommerce.batch.popular.reader;
 
-import com.sh.aicommerce.batch.recommendation.dto.GenerateProductCandidate;
+import com.sh.aicommerce.batch.popular.dto.PopularProductCandidate;
 import com.sh.aicommerce.recommendCandidate.repository.RecommendationCandidateRepository;
 import org.springframework.batch.item.ExecutionContext;
 import org.springframework.batch.item.ItemStreamReader;
@@ -10,7 +10,7 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 
-public class CandidateReader implements ItemStreamReader<GenerateProductCandidate> {
+public class PopularReader implements ItemStreamReader<PopularProductCandidate> {
 
     private static final String CHECKPOINT_KEY = "productCandidate.lastProductId";
 
@@ -19,10 +19,10 @@ public class CandidateReader implements ItemStreamReader<GenerateProductCandidat
     private final LocalDateTime toAt;
     private final int pageSize;
 
-    private Iterator<GenerateProductCandidate> currentPage = Collections.emptyIterator();
+    private Iterator<PopularProductCandidate> currentPage = Collections.emptyIterator();
     private long lastProductId;
 
-    public CandidateReader(
+    public PopularReader(
             RecommendationCandidateRepository candidateRepository,
             LocalDateTime fromAt,
             LocalDateTime toAt,
@@ -41,7 +41,7 @@ public class CandidateReader implements ItemStreamReader<GenerateProductCandidat
     }
 
     @Override
-    public GenerateProductCandidate read() {
+    public PopularProductCandidate read() {
         if (!currentPage.hasNext()) {
             currentPage = nextPage().iterator();
         }
@@ -50,12 +50,12 @@ public class CandidateReader implements ItemStreamReader<GenerateProductCandidat
             return null;
         }
 
-        GenerateProductCandidate candidate = currentPage.next();
+        PopularProductCandidate candidate = currentPage.next();
         lastProductId = candidate.productId();
         return candidate;
     }
 
-    private List<GenerateProductCandidate> nextPage() {
+    private List<PopularProductCandidate> nextPage() {
 
         List<Long> productIds = candidateRepository.findActiveProductIds(fromAt, toAt, pageSize, lastProductId);
 

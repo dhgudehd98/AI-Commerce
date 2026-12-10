@@ -1,8 +1,8 @@
-package com.sh.aicommerce.batch.recommendation.dto;
+package com.sh.aicommerce.batch.popular.dto;
 
 import com.sh.aicommerce.enums.product.ProductCategory;
 
-public record GenerateProductCandidate(
+public record PopularProductCandidate(
         Long productId,
         ProductCategory category,
         Long brandId,
