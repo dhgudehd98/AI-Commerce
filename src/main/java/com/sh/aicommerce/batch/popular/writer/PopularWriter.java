@@ -1,20 +1,20 @@
 package com.sh.aicommerce.batch.popular.writer;
 
-import com.sh.aicommerce.entity.RecommendationCandidate;
-import com.sh.aicommerce.recommendCandidate.repository.RecommendationCandidateRepository;
+import com.sh.aicommerce.entity.PopularProduct;
+import com.sh.aicommerce.popularProduct.repository.PopularProductRepository;
 import org.springframework.batch.item.Chunk;
 import org.springframework.batch.item.ItemWriter;
 
-public class PopularWriter implements ItemWriter<RecommendationCandidate> {
+public class PopularWriter implements ItemWriter<PopularProduct> {
 
-    private final RecommendationCandidateRepository candidateRepository;
+    private final PopularProductRepository popularProductRepository;
 
-    public PopularWriter(RecommendationCandidateRepository candidateRepository) {
-        this.candidateRepository = candidateRepository;
+    public PopularWriter(PopularProductRepository popularProductRepository) {
+        this.popularProductRepository = popularProductRepository;
     }
 
     @Override
-    public void write(Chunk<? extends RecommendationCandidate> chunk) throws Exception {
-        candidateRepository.saveAll(chunk.getItems());
+    public void write(Chunk<? extends PopularProduct> chunk) throws Exception {
+        popularProductRepository.saveAll(chunk.getItems());
     }
 }

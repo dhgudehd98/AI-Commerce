@@ -1,10 +1,10 @@
 package com.sh.aicommerce.batch.popular.processor;
 
 import com.sh.aicommerce.batch.popular.dto.*;
-import com.sh.aicommerce.entity.RecommendationCandidate;
+import com.sh.aicommerce.entity.PopularProduct;
 import org.springframework.batch.item.ItemProcessor;
 
-public class PopularProcessor implements ItemProcessor<PopularProductCandidate, RecommendationCandidate> {
+public class PopularProcessor implements ItemProcessor<PopularProductCandidate, PopularProduct> {
 
     private Long batchId;
     public PopularProcessor(Long batchId) {
@@ -19,11 +19,11 @@ public class PopularProcessor implements ItemProcessor<PopularProductCandidate, 
      *  Processor에 최종적으로 데이터가 전달 되는 구조
      */
     @Override
-    public RecommendationCandidate process(PopularProductCandidate productCandidate) throws Exception {
+    public PopularProduct process(PopularProductCandidate productCandidate) throws Exception {
 
         // rank에 대한 점수를 매기는 것이 아닌 점수에 대한 값만 계산
 
-        RecommendationCandidate candidate = RecommendationCandidate.create(
+        PopularProduct candidate = PopularProduct.create(
                 batchId,
                 productCandidate.productId(),
                 productCandidate.category(),

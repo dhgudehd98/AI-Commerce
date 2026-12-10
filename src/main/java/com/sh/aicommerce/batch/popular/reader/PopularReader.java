@@ -1,7 +1,7 @@
 package com.sh.aicommerce.batch.popular.reader;
 
 import com.sh.aicommerce.batch.popular.dto.PopularProductCandidate;
-import com.sh.aicommerce.recommendCandidate.repository.RecommendationCandidateRepository;
+import com.sh.aicommerce.popularProduct.repository.PopularProductRepository;
 import org.springframework.batch.item.ExecutionContext;
 import org.springframework.batch.item.ItemStreamReader;
 
@@ -14,7 +14,7 @@ public class PopularReader implements ItemStreamReader<PopularProductCandidate> 
 
     private static final String CHECKPOINT_KEY = "productCandidate.lastProductId";
 
-    private final RecommendationCandidateRepository candidateRepository;
+    private final PopularProductRepository popularProductRepository;
     private final LocalDateTime fromAt;
     private final LocalDateTime toAt;
     private final int pageSize;
@@ -23,12 +23,12 @@ public class PopularReader implements ItemStreamReader<PopularProductCandidate> 
     private long lastProductId;
 
     public PopularReader(
-            RecommendationCandidateRepository candidateRepository,
+            PopularProductRepository popularProductRepository,
             LocalDateTime fromAt,
             LocalDateTime toAt,
             int pageSize
     ) {
-        this.candidateRepository = candidateRepository;
+        this.popularProductRepository = popularProductRepository;
         this.fromAt = fromAt;
         this.toAt = toAt;
         this.pageSize = pageSize;
@@ -57,12 +57,12 @@ public class PopularReader implements ItemStreamReader<PopularProductCandidate> 
 
     private List<PopularProductCandidate> nextPage() {
 
-        List<Long> productIds = candidateRepository.findActiveProductIds(fromAt, toAt, pageSize, lastProductId);
+        List<Long> productIds = popularProductRepository.findActiveProductIds(fromAt, toAt, pageSize, lastProductId);
 
         if(productIds.isEmpty())
             return List.of();
 
-        return candidateRepository.findProductCandidate(fromAt, toAt, productIds);
+        return popularProductRepository.findProductCandidate(fromAt, toAt, productIds);
     }
 
     @Override

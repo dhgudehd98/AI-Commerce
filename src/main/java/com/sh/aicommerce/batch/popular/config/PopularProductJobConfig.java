@@ -5,9 +5,9 @@ import com.sh.aicommerce.batch.popular.processor.PopularProcessor;
 import com.sh.aicommerce.batch.popular.reader.PopularReader;
 import com.sh.aicommerce.batch.popular.writer.PopularWriter;
 import com.sh.aicommerce.batch.recommendation.listener.RecommendationStepListener;
-import com.sh.aicommerce.entity.RecommendationCandidate;
+import com.sh.aicommerce.entity.PopularProduct;
 import com.sh.aicommerce.entity.RecommendationPublication;
-import com.sh.aicommerce.recommendCandidate.repository.RecommendationCandidateRepository;
+import com.sh.aicommerce.popularProduct.repository.PopularProductRepository;
 import com.sh.aicommerce.recommendCandidate.repository.RecommendationPublicationRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.batch.core.ChunkListener;
@@ -39,7 +39,7 @@ public class PopularProductJobConfig {
 
     private final PlatformTransactionManager transactionManager;
     private final JobRepository jobRepository;
-    private final RecommendationCandidateRepository candidateRepository;
+    private final PopularProductRepository popularProductRepository;
 
     @Value("${popular.batch.chunk-size:${recommendation.batch.chunk-size:100}}")
     private int chunkSize;
@@ -65,12 +65,12 @@ public class PopularProductJobConfig {
     @Bean
     public Step calculatePopularProductScoresStep(
             ItemStreamReader<PopularProductCandidate> candidateReader,
-            ItemProcessor<PopularProductCandidate, RecommendationCandidate> candidateProcessor,
-            ItemWriter<RecommendationCandidate> candidateWriter,
+            ItemProcessor<PopularProductCandidate, PopularProduct> candidateProcessor,
+            ItemWriter<PopularProduct> candidateWriter,
             RecommendationStepListener listener
     ) {
         return new StepBuilder("calculatePopularProductScoresStep", jobRepository)
-                .<PopularProductCandidate, RecommendationCandidate>chunk(chunkSize, transactionManager)
+                .<PopularProductCandidate, PopularProduct>chunk(chunkSize, transactionManager)
                 .reader(candidateReader)
                 .processor(candidateProcessor)
                 .writer(candidateWriter)
@@ -86,12 +86,12 @@ public class PopularProductJobConfig {
     ) {
         LocalDateTime toAt = LocalDateTime.parse(startedAt);
         LocalDateTime fromAt = toAt.minusDays(LOOKBACK_DAYS);
-        return new PopularReader(candidateRepository, fromAt, toAt, chunkSize);
+        return new PopularReader(popularProductRepository, fromAt, toAt, chunkSize);
     }
 
     @Bean
     @StepScope
-    public ItemProcessor<PopularProductCandidate, RecommendationCandidate> candidateProcessor(
+    public ItemProcessor<PopularProductCandidate, PopularProduct> candidateProcessor(
             @Value("#{stepExecution.jobExecution.jobInstance.id}") Long batchId
     ) {
         return new PopularProcessor(batchId);
@@ -99,8 +99,8 @@ public class PopularProductJobConfig {
 
     @Bean
     @StepScope
-    public ItemWriter<RecommendationCandidate> candidateWriter() {
-        return new PopularWriter(candidateRepository);
+    public ItemWriter<PopularProduct> candidateWriter() {
+        return new PopularWriter(popularProductRepository);
     }
 
     @Bean
