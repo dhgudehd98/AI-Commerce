@@ -1,6 +1,7 @@
 package com.sh.aicommerce.product.dto.request;
 
 import com.sh.aicommerce.enums.product.ProductCategory;
+import com.sh.aicommerce.enums.product.ProductSubCategory;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -34,4 +35,6 @@ public class ProductCreateRequestDto {
 
     @NotEmpty
     private List<String> tags;
+
+    private ProductSubCategory subCategory;
 }

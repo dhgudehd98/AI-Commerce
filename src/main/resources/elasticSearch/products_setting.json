@@ -114,6 +114,9 @@
       "category": {
         "type": "keyword"
       },
+      "subCategory": {
+        "type": "keyword"
+      },
       "color": {
         "type": "keyword"
       },

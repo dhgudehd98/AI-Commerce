@@ -5,6 +5,7 @@ import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import com.sh.aicommerce.enums.product.ProductCategory;
+import com.sh.aicommerce.enums.product.ProductSubCategory;
 import com.sh.aicommerce.enums.product.ProductImageType;
 import com.sh.aicommerce.enums.product.ProductVariantStatus;
 import com.sh.aicommerce.product.dto.response.ProductResponseDto;
@@ -32,6 +33,14 @@ public class ProductRepositoryQueryImpl implements ProductRepositoryQuery {
     public List<ProductResponseDto> findProductByCategory(
             ProductCategory category, Long lastId, Integer lastPrice, boolean priceDescending
     ) {
+        return findProductByCategory(category, lastId, lastPrice, priceDescending, null);
+    }
+
+    @Override
+    public List<ProductResponseDto> findProductByCategory(
+            ProductCategory category, Long lastId, Integer lastPrice, boolean priceDescending,
+            ProductSubCategory subCategory
+    ) {
         OrderSpecifier<?>[] order = priceDescending
                 ? new OrderSpecifier<?>[]{productVariant.price.desc(), productVariant.id.desc()}
                 : new OrderSpecifier<?>[]{productVariant.id.desc()};
@@ -52,7 +61,8 @@ public class ProductRepositoryQueryImpl implements ProductRepositoryQuery {
                 .leftJoin(productVariant.images, productImage)
                 .on(productImage.imageType.eq(ProductImageType.THUMBNAIL))
                 .where(
-                        product.productCategory.eq(category),
+                        category == null ? null : product.productCategory.eq(category),
+                        subCategory == null ? null : product.subCategory.eq(subCategory),
                         productVariant.productVariantStatus.in(
                                 ProductVariantStatus.ON_SALE, ProductVariantStatus.SOLD_OUT
                         ),

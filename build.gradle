@@ -71,21 +71,6 @@ dependencies {
     implementation 'org.springframework.ai:spring-ai-openai-spring-boot-starter:1.0.0-M6'
 }
 
-def querydslDir = "$buildDir/generated/querydsl"
-
-sourceSets {
-    main.java.srcDirs += [ querydslDir ]
-}
-
-tasks.withType(JavaCompile) {
-    options.getGeneratedSourceOutputDirectory().set(file(querydslDir))
-}
-
-// 3. clean 시 생성된 QClass 삭제
-clean {
-    delete file(querydslDir)
-}
-
 tasks.named('test') {
     useJUnitPlatform()
 }
