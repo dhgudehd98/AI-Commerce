@@ -4,6 +4,7 @@ import com.sh.aicommerce.product.dto.request.ProductCreateRequestDto;
 import com.sh.aicommerce.product.dto.response.ProductResponseDto;
 import com.sh.aicommerce.product.dto.response.ProductVariantDetailResponseDto;
 import com.sh.aicommerce.enums.product.ProductCategory;
+import com.sh.aicommerce.enums.product.ProductSubCategory;
 import com.sh.aicommerce.product.service.ProductService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -37,14 +38,24 @@ public class ProductController {
         return ResponseEntity.ok(productService.deleteProduct(variantId));
     }
 
+    @GetMapping("/category/ALL")
+    public List<ProductResponseDto> getAllProducts(
+            @RequestParam(required = false) Long lastId,
+            @RequestParam(required = false) Integer lastPrice,
+            @RequestParam(required = false) String sort
+    ) {
+        return productService.getAllProducts(lastId, lastPrice, sort);
+    }
+
     @GetMapping("/category/{category}")
     public List<ProductResponseDto> getProductByCategory(
             @RequestParam(required = false) Long lastId,
             @RequestParam(required = false) Integer lastPrice,
             @RequestParam(required = false) String sort,
+            @RequestParam(required = false) ProductSubCategory subCategory,
             @PathVariable ProductCategory category
     ) {
-        return productService.getProductByCategory(category, lastId, lastPrice, sort);
+        return productService.getProductByCategory(category, lastId, lastPrice, sort, subCategory);
     }
 
     @GetMapping({"/detail/{variantId}", "/{variantId}"})

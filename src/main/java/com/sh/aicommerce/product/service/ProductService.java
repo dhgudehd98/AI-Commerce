@@ -7,6 +7,7 @@ import com.sh.aicommerce.common.exception.brand.BrandException;
 import com.sh.aicommerce.common.exception.product.ProductException;
 import com.sh.aicommerce.entity.*;
 import com.sh.aicommerce.enums.product.ProductCategory;
+import com.sh.aicommerce.enums.product.ProductSubCategory;
 import com.sh.aicommerce.enums.product.ProductImageType;
 import com.sh.aicommerce.enums.product.ProductOptionStatus;
 import com.sh.aicommerce.enums.product.ProductVariantStatus;
@@ -205,14 +206,31 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
+    public List<ProductResponseDto> getAllProducts(Long lastId, Integer lastPrice, String sort) {
+        return getProductByCategory(null, lastId, lastPrice, sort, null);
+    }
+
+    @Transactional(readOnly = true)
     public List<ProductResponseDto> getProductByCategory(
             ProductCategory category, Long lastId, Integer lastPrice, String sort
     ) {
+        return getProductByCategory(category, lastId, lastPrice, sort, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ProductResponseDto> getProductByCategory(
+            ProductCategory category, Long lastId, Integer lastPrice, String sort, ProductSubCategory subCategory
+    ) {
+        if (subCategory != null && subCategory.getParentCategory() != category) {
+            throw new ProductException("서브 카테고리가 상품 카테고리와 일치하지 않습니다.");
+        }
         boolean priceDescending = "price".equals(sort);
         if (priceDescending && ((lastId == null) != (lastPrice == null))) {
             throw new ProductException("가격순에서는 lastId와 lastPrice를 함께 입력해야 합니다.");
         }
-        return productRepository.findProductByCategory(category, lastId, lastPrice, priceDescending);
+        return subCategory == null
+                ? productRepository.findProductByCategory(category, lastId, lastPrice, priceDescending)
+                : productRepository.findProductByCategory(category, lastId, lastPrice, priceDescending, subCategory);
     }
 
     @Transactional(readOnly = true)

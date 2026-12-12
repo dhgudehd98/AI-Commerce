@@ -91,6 +91,9 @@ public class ProductDocument {
     private String category;
 
     @Field(type = FieldType.Keyword)
+    private String subCategory;
+
+    @Field(type = FieldType.Keyword)
     private String color;
 
     @Field(type = FieldType.Keyword)
@@ -134,6 +137,7 @@ public class ProductDocument {
         document.brandId = productRecord.brandId();
         document.brandName = productRecord.brandName();
         document.category = productRecord.productCategory();
+        document.subCategory = productRecord.subCategory();
         document.productVariantStatus = variantRecord.productVariantStatus();
         document.color = variantRecord.color();
         document.modelNumber = variantRecord.modelNumber();
