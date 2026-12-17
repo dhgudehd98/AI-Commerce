@@ -9,8 +9,8 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
-public record ClusterModelVersions(MemberClusterCentersRepository repository, String embeddingModel, int selectedK) {
-    // 이전 배정 체크포인트 복원 및 최초 단일 모델 공개 전 조회에만 사용한다.
+public record ClusterModelVersions(MemberClusterCentersRepository repository, String embeddingModel) {
+    // 모델 키 없이 버전만 기록했던 이전 배정 체크포인트 복원에만 사용한다.
     private static final int PREVIOUS_ASSIGNMENT_K = 8;
     private static final String KEY_CHECKPOINT = "memberClustering.modelKey";
     private static final String CHECKPOINT = "memberClustering.modelVersion";
@@ -33,10 +33,6 @@ public record ClusterModelVersions(MemberClusterCentersRepository repository, St
             key = MemberClusterCenters.key(PREVIOUS_ASSIGNMENT_K, context.getString(CHECKPOINT));
         } else {
             key = repository.latestWeeklyKey(cutoff, embeddingModel);
-            if (key == null) key = latestKey(cutoff, selectedK);
-            if (key == null && selectedK != PREVIOUS_ASSIGNMENT_K) {
-                key = latestKey(cutoff, PREVIOUS_ASSIGNMENT_K);
-            }
         }
         if (key == null) {
             throw new MemberClusterException("공개된 모델이 없습니다. 학습을 먼저 실행하세요.");

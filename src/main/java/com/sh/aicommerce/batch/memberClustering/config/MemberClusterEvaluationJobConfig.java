@@ -2,7 +2,7 @@ package com.sh.aicommerce.batch.memberClustering.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sh.aicommerce.batch.memberClustering.evaluation.ClusterEvaluation;
-import com.sh.aicommerce.batch.memberClustering.model.MemberClusterException;
+import com.sh.aicommerce.batch.memberClustering.model.MemberBehaviorWindow;
 import com.sh.aicommerce.batch.memberClustering.service.MemberProductVectorBuilder;
 import com.sh.aicommerce.cluster.repository.MemberClusterAssignmentRepository;
 
@@ -27,8 +27,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.transaction.PlatformTransactionManager;
 
-import java.time.LocalDateTime;
-import java.time.format.DateTimeParseException;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.Map;
@@ -53,10 +51,13 @@ public class MemberClusterEvaluationJobConfig {
             @Value("${recommendation.cluster.wish-weight:3}") double wishWeight,
             @Value("${recommendation.batch.chunk-size:100}") int pageSize,
             @Value("${recommendation.cluster.half-life-days:3}") double halfLifeDays) {
+
         return new StepBuilder("memberClusterEvaluationStep", jobs).tasklet((contribution, context) -> {
             var step = contribution.getStepExecution();
-            var to = cutoff(step.getJobParameters().getString("startedAt"));
-            var from = to.minusWeeks(1);
+            var window = MemberBehaviorWindow.fromStartedAt(step.getJobParameters().getString("startedAt"));
+            var from = window.from();
+            var to = window.to();
+            log.info("[군집 평가 기간] from={} to={}", from, to);
             String model = properties.getOptions().getModel();
             history.start(new MemberClusterEvaluation(step.getJobExecutionId(), from, to, model, purchaseWeight, halfLifeDays));
             var builder = new MemberProductVectorBuilder(embeddings, model, purchaseWeight, wishWeight, halfLifeDays);
@@ -109,16 +110,5 @@ public class MemberClusterEvaluationJobConfig {
                 return null;
             }
         }).build();
-    }
-
-    private LocalDateTime cutoff(String value) {
-        if (value == null) {
-            throw new MemberClusterException("평가 종료 시각 startedAt이 필요합니다.");
-        }
-        try {
-            return LocalDateTime.parse(value);
-        } catch (DateTimeParseException ex) {
-            throw new MemberClusterException("startedAt은 ISO 형식의 KST 기준 일시여야 합니다.");
-        }
     }
 }

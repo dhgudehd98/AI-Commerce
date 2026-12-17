@@ -1,9 +1,11 @@
 package com.sh.aicommerce.auth.config;
 
 import com.sh.aicommerce.auth.jwt.JwtFilter;
+import com.sh.aicommerce.admin.cluster.controller.LocalClusterPreviewFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -33,6 +35,10 @@ public class SecurityConfig {
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
                 .authorizeHttpRequests(auth -> auth
+//                        .requestMatchers("/api/admin/clusters/**").authenticated()
+//                        .requestMatchers(HttpMethod.PUT, "/api/product/*/wishlist").authenticated()
+//                        .requestMatchers(HttpMethod.DELETE, "/api/product/*/wishlist").authenticated()
+//                        .requestMatchers("/api/members/me/wishlist").authenticated()
                         .requestMatchers(
                                 "/",
                                 "order/complete/*",
