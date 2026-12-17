@@ -26,15 +26,19 @@ public class MemberClusterBatchScheduler {
     private final JobLauncher jobLauncher;
     private final Job training;
     private final Job assignment;
+    private final Job clusterRecommendation;
 
+//    clusterRecommendationJob
     public MemberClusterBatchScheduler(JobLauncher jobLauncher,
             @Qualifier("memberClusterEvaluationJob") Job evaluation,
             @Qualifier("trainMemberClusterJob") Job training,
-            @Qualifier("assignMemberClusterJob") Job assignment) {
+            @Qualifier("assignMemberClusterJob") Job assignment,
+            @Qualifier("clusterRecommendationJob") Job clusterRecommendation) {
         this.jobLauncher = jobLauncher;
         this.evaluation = evaluation;
         this.training = training;
         this.assignment = assignment;
+        this.clusterRecommendation = clusterRecommendation;
     }
 
     @Scheduled(cron = "0 19 17 * * *", zone = BATCH_TIME_ZONE)
@@ -51,6 +55,12 @@ public class MemberClusterBatchScheduler {
     @Scheduled(cron = "0 58 18 * * *", zone = BATCH_TIME_ZONE)
     public void assign() {
         launch(assignment);
+    }
+
+
+    @Scheduled(cron = "0 05 02 * * *", zone = BATCH_TIME_ZONE)
+    public void clusterRecommendation() {
+        launch(clusterRecommendation);
     }
 
     private void launch(Job job) {
