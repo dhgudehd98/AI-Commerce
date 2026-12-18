@@ -9,9 +9,12 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface ClusterRecommendationCandidateRepository extends JpaRepository<ClusterRecommendationCandidate, Long> {
+
+    List<ClusterRecommendationCandidate> findByBatchIdOrderByClusterIdAscRankingAsc(Long batchId);
 
     @Query(value = """
         WITH cluster_members AS (
@@ -78,4 +81,54 @@ public interface ClusterRecommendationCandidateRepository extends JpaRepository<
             @Param("toAt") LocalDateTime toAt,
             @Param("limit") int limit
     );
+
+    interface ActiveCluster {
+        Long getActiveBatchId();
+        int getClusterId();
+    }
+
+    @Query(value = """
+        SELECT DISTINCT p.active_batch_id AS activeBatchId, a.cluster_id AS clusterId
+        FROM recommendation_publication p
+        JOIN cluster_recommendation_candidate c ON c.batch_id = p.active_batch_id
+        JOIN member_cluster_model_assignment a
+          ON a.batch_id = c.assignment_batch_id
+         AND a.model_id = c.model_id
+         AND a.cluster_id = c.cluster_id
+        WHERE p.id = :publicationId AND a.member_id = :memberId
+        """, nativeQuery = true)
+    Optional<ActiveCluster> findActiveCluster(@Param("publicationId") long publicationId,
+                                              @Param("memberId") Long memberId);
+
+    interface RankedProduct {
+        Long getProductId();
+        Long getVariantId();
+        String getVariantName();
+        Long getBrandId();
+        String getBrandName();
+        Integer getPrice();
+        String getImageUrl();
+        int getRanking();
+    }
+
+    // 상품별로 판매 중인 첫 번째 옵션과 해당 옵션의 대표 이미지를 선택한다.
+    @Query(value = """
+        SELECT c.product_id AS productId, v.product_variant_id AS variantId,
+               v.variant_name AS variantName, b.brand_id AS brandId, b.brand_name AS brandName,
+               v.price AS price, c.ranking AS ranking,
+               (SELECT i.image_url FROM product_image i
+                WHERE i.product_variant_id = v.product_variant_id
+                ORDER BY (i.image_type = 'THUMBNAIL') DESC, i.display_order, i.product_image_id
+                LIMIT 1) AS imageUrl
+        FROM cluster_recommendation_candidate c
+        JOIN product p ON p.product_id = c.product_id
+        JOIN brand b ON b.brand_id = p.brand_id
+        JOIN product_variant v ON v.product_variant_id = (
+            SELECT MIN(pv.product_variant_id) FROM product_variant pv
+            WHERE pv.product_id = c.product_id AND pv.product_variant_status = 'ON_SALE'
+        )
+        WHERE c.batch_id = :batchId AND c.cluster_id = :clusterId
+        ORDER BY c.ranking
+        """, nativeQuery = true)
+    List<RankedProduct> findRankedProducts(@Param("batchId") Long batchId, @Param("clusterId") int clusterId);
 }

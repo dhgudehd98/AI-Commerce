@@ -16,6 +16,7 @@ public class RecommendationPublication {
 
     public static final long SINGLETON_ID = 1L;
     public static final long POPULAR_PRODUCT_ID = 2L;
+    public static final long CLUSTER_RECOMMENDATION_ID = 3L;
 
     @Id
     private Long id;

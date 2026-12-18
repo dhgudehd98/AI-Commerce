@@ -10,7 +10,6 @@ import org.springframework.batch.core.StepContribution;
 import org.springframework.batch.core.scope.context.ChunkContext;
 import org.springframework.batch.core.step.tasklet.Tasklet;
 import org.springframework.batch.repeat.RepeatStatus;
-import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -26,7 +25,8 @@ public class GenerateClusterCandidateTasklet implements Tasklet {
     private final Long modelId;
     private final LocalDateTime fromAt;
     private final LocalDateTime toAt;
-    private static final int limit = 100;
+    static final int MAX_PRODUCTS_PER_CLUSTER = 100;
+    public static final String CANDIDATE_COUNT = "candidateCount";
 
     private final ClusterRecommendationCandidateRepository candidateRepository;
 
@@ -40,10 +40,10 @@ public class GenerateClusterCandidateTasklet implements Tasklet {
                 .getId();
 
         log.info("[군집 추천 후보 조회] batchId={} assignmentBatchId={} modelId={} from={} to={} limit={}",
-                batchId, assignBatchId, modelId, fromAt, toAt, limit);
+                batchId, assignBatchId, modelId, fromAt, toAt, MAX_PRODUCTS_PER_CLUSTER);
 
         List<ClusterCandidateProduct> clusterCandidateProducts = candidateRepository
-                .findClusterProducts(assignBatchId, modelId, fromAt, toAt, limit);
+                .findClusterProducts(assignBatchId, modelId, fromAt, toAt, MAX_PRODUCTS_PER_CLUSTER);
 
         if (clusterCandidateProducts.isEmpty()) {
             log.warn("[군집 추천 후보 없음] batchId={} assignmentBatchId={} modelId={}",
@@ -76,6 +76,7 @@ public class GenerateClusterCandidateTasklet implements Tasklet {
         }
 
         candidateRepository.saveAll(candidates);
+        contribution.getStepExecution().getExecutionContext().putInt(CANDIDATE_COUNT, candidates.size());
 
         return RepeatStatus.FINISHED;
     }

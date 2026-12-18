@@ -3,6 +3,8 @@ package com.sh.aicommerce.batch.memberClustering.config;
 import com.sh.aicommerce.batch.memberClustering.listener.ClusterRecommendationLogListener;
 import com.sh.aicommerce.batch.memberClustering.tasklet.GenerateClusterCandidateTasklet;
 import com.sh.aicommerce.batch.memberClustering.tasklet.ResolveAssignmentTasklet;
+import com.sh.aicommerce.batch.memberClustering.tasklet.PublishClusterRecommendationTasklet;
+import com.sh.aicommerce.recommendCandidate.repository.RecommendationPublicationRepository;
 import com.sh.aicommerce.cluster.repository.ClusterRecommendationCandidateRepository;
 import com.sh.aicommerce.cluster.repository.MemberClusterModelAssignmentRepository;
 import lombok.RequiredArgsConstructor;
@@ -32,15 +34,18 @@ public class MemberClusterRecommendationJobConfig {
     @Bean
     public Job clusterRecommendationJob(
             @Qualifier("resolveAssignmentStep") Step resolveAssignmentStep,
-            @Qualifier("generateClusterCandidateStep") Step generateClusterCandidateStep
+            @Qualifier("generateClusterCandidateStep") Step generateClusterCandidateStep,
+            @Qualifier("publishClusterRecommendationStep") Step publishClusterRecommendationStep
     ) {
         return new JobBuilder("clusterRecommendationJob", jobRepository)
                 .listener(new ClusterRecommendationLogListener())
                 .start(resolveAssignmentStep)
                 .next(generateClusterCandidateStep)
+                .next(publishClusterRecommendationStep)
                 .build();
     }
 
+    // 배정 배치 선택(배정 배치 : 회원별 군집 배정 결과 저장)
     @Bean
     public Step resolveAssignmentStep(MemberClusterModelAssignmentRepository assignments) {
         var promotion = new ExecutionContextPromotionListener();
@@ -55,11 +60,24 @@ public class MemberClusterRecommendationJobConfig {
                 .build();
     }
 
+    // 배정 배치 결과 기반 추천 상품 생성
     @Bean
     public Step generateClusterCandidateStep(
             @Qualifier("generateClusterCandidateTasklet") GenerateClusterCandidateTasklet tasklet) {
+        var promotion = new ExecutionContextPromotionListener();
+        promotion.setKeys(new String[]{GenerateClusterCandidateTasklet.CANDIDATE_COUNT});
+        promotion.setStrict(true);
         return new StepBuilder("generateClusterCandidateStep", jobRepository)
+                .listener(promotion)
                 .tasklet(tasklet, transactionManager)
+                .build();
+    }
+
+    @Bean
+    public Step publishClusterRecommendationStep(RecommendationPublicationRepository publications) {
+        return new StepBuilder("publishClusterRecommendationStep", jobRepository)
+                .tasklet(new PublishClusterRecommendationTasklet(recommendationCandidateRepository, publications),
+                        transactionManager)
                 .build();
     }
 
