@@ -11,6 +11,7 @@ import java.util.List;
 
 @Repository
 public interface MemberClusterAssignmentRepository extends JpaRepository<MemberClusterAssignment, Long> {
+
     interface MemberProductSignalRow {
         Long getMemberId();
         Long getProductId();
