@@ -52,13 +52,13 @@ public class MemberClusterBatchScheduler {
     }
 
     // 사용자 행동에 따른 사용자 배정(행동에 따라 군집이 이동 될 수 있음)
-    @Scheduled(cron = "0 58 18 * * *", zone = BATCH_TIME_ZONE)
+    @Scheduled(cron = "0 23 22 * * *", zone = BATCH_TIME_ZONE)
     public void assign() {
         launch(assignment);
     }
 
 
-    @Scheduled(cron = "0 05 02 * * *", zone = BATCH_TIME_ZONE)
+    @Scheduled(cron = "0 25 22 * * *", zone = BATCH_TIME_ZONE)
     public void clusterRecommendation() {
         launch(clusterRecommendation);
     }

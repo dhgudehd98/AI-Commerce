@@ -1,4 +1,4 @@
-package com.sh.aicommerce.batch.popular.scheduler;
+package com.sh.aicommerce.batch.scheduler.popular;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.batch.core.Job;
@@ -31,7 +31,7 @@ public class PopularProductBatchScheduler {
         this.popularProductJob = popularProductJob;
     }
 
-    @Scheduled(cron = "0 45 16 * * *", zone = BATCH_TIME_ZONE)
+    @Scheduled(cron = "0 48 22 * * *", zone = BATCH_TIME_ZONE)
     public void runPopularProductJob() {
         LocalDateTime startedAt = LocalDateTime.now(BATCH_ZONE);
         JobParameters parameters = new JobParametersBuilder()

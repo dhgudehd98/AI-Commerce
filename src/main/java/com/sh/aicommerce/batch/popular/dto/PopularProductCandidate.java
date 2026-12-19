@@ -6,7 +6,6 @@ public record PopularProductCandidate(
         Long productId,
         ProductCategory category,
         Long brandId,
-        long purchaseCount, //구매한 상품 수
-        long viewCount //
+        long purchaseCount
 ) {
 }

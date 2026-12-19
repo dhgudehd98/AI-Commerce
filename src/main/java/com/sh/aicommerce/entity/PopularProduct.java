@@ -14,6 +14,8 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDateTime;
+
 @Entity
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -44,18 +46,27 @@ public class PopularProduct {
     @Column(name = "brand_id", nullable = false)
     private Long brandId;
 
-    @Column(name = "score", nullable = false)
-    private long score;
+    // 이전 점수 기반 배치에는 구매 건수가 없다.
+    @Column(name = "purchase_count")
+    private Long purchaseCount;
+
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt; // 랭킹 집계 시간 기준
+
+    @Column(name = "created_at", updatable = false)
+    private LocalDateTime createdAt;
 
     public static PopularProduct create(
-            Long batchId, Long productId, ProductCategory category, Long brandId, long score
+            Long batchId, Long productId, ProductCategory category, Long brandId, long purchaseCount, LocalDateTime startedAt
     ) {
         PopularProduct candidate = new PopularProduct();
         candidate.batchId = batchId;
         candidate.productId = productId;
         candidate.category = category;
         candidate.brandId = brandId;
-        candidate.score = score;
+        candidate.purchaseCount = purchaseCount;
+        candidate.updatedAt = startedAt;
+        candidate.createdAt = LocalDateTime.now();
         return candidate;
     }
 }
