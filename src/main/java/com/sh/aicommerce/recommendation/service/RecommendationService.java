@@ -24,6 +24,7 @@ public class RecommendationService {
 
     public List<RecommendationProductDto> getRecommendProductCandidates(Long memberId) {
 
+        // 로그인한 회원이 아니라면 전체 인기상품 10개 추천
         if (memberId == null) {
             return getPopularProducts();
         }

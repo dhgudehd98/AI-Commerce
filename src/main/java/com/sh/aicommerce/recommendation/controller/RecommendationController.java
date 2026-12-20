@@ -22,6 +22,7 @@ public class RecommendationController {
     public List<RecommendationProductDto> getRecommendProduct(
             Authentication authentication
     ){
-        return recommendationService.getRecommendProductCandidates((Long)authentication.getPrincipal());
+        Long memberId = authentication == null ? null : (Long) authentication.getPrincipal();
+        return recommendationService.getRecommendProductCandidates(memberId);
     }
 }
