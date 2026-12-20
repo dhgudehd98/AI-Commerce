@@ -2,7 +2,7 @@ package com.sh.aicommerce.redis.reocmmend;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.sh.aicommerce.recommendation.dto.ClusterRecommendationCacheDto;
+import com.sh.aicommerce.recommendation.dto.RecommendationProductDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -26,7 +26,7 @@ public class ClusterRecommendationRedisRepository {
         return RECOMMEND_KEY + batchId + ":" + clusterId;
     }
 
-    public void save(Long batchId, Long clusterId, List<ClusterRecommendationCacheDto> products) {
+    public void save(Long batchId, Long clusterId, List<RecommendationProductDto> products) {
         String key = generateKey(batchId, clusterId);
 
         try {
@@ -36,11 +36,11 @@ public class ClusterRecommendationRedisRepository {
                     .set(key, value, RECOMMEND_TTL);
 
         } catch (Exception e) {
-            log.warn("[군집 추천 캐시 저장 실패] key = {}", key);
+            log.warn("[군집 추천 캐시 저장 실패] key = {}", key, e);
         }
     }
 
-    public Optional<List<ClusterRecommendationCacheDto>> get(Long batchId, Long clusterId) {
+    public Optional<List<RecommendationProductDto>> get(Long batchId, Long clusterId) {
         String key = generateKey(batchId, clusterId);
 
         try {
@@ -53,7 +53,7 @@ public class ClusterRecommendationRedisRepository {
             return Optional.of(
                     mapper.readValue(
                             value,
-                            new TypeReference<List<ClusterRecommendationCacheDto>>() {}
+                            new TypeReference<List<RecommendationProductDto>>() {}
                     )
             );
         } catch (Exception e) {
@@ -62,6 +62,5 @@ public class ClusterRecommendationRedisRepository {
             return Optional.empty();
         }
     }
-
 
 }

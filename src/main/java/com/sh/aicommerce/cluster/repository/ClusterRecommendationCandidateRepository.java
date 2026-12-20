@@ -2,6 +2,7 @@ package com.sh.aicommerce.cluster.repository;
 
 import com.sh.aicommerce.batch.memberClustering.dto.ClusterCandidateProduct;
 import com.sh.aicommerce.entity.ClusterRecommendationCandidate;
+import com.sh.aicommerce.recommendation.dto.RecommendationProductProjection;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -100,17 +101,6 @@ public interface ClusterRecommendationCandidateRepository extends JpaRepository<
     Optional<ActiveCluster> findActiveCluster(@Param("publicationId") long publicationId,
                                               @Param("memberId") Long memberId);
 
-    interface RankedProduct {
-        Long getProductId();
-        Long getVariantId();
-        String getVariantName();
-        Long getBrandId();
-        String getBrandName();
-        Integer getPrice();
-        String getImageUrl();
-        int getRanking();
-    }
-
     // 상품별로 판매 중인 첫 번째 옵션과 해당 옵션의 대표 이미지를 선택한다.
     @Query(value = """
         SELECT c.product_id AS productId, v.product_variant_id AS variantId,
@@ -130,5 +120,5 @@ public interface ClusterRecommendationCandidateRepository extends JpaRepository<
         WHERE c.batch_id = :batchId AND c.cluster_id = :clusterId
         ORDER BY c.ranking
         """, nativeQuery = true)
-    List<RankedProduct> findRankedProducts(@Param("batchId") Long batchId, @Param("clusterId") int clusterId);
+    List<RecommendationProductProjection> findRankedProducts(@Param("batchId") Long batchId, @Param("clusterId") int clusterId);
 }

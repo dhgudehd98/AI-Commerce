@@ -2,8 +2,11 @@ package com.sh.aicommerce.recommendation.service;
 
 import com.sh.aicommerce.cluster.repository.ClusterRecommendationCandidateRepository;
 import com.sh.aicommerce.entity.RecommendationPublication;
-import com.sh.aicommerce.recommendation.dto.ClusterRecommendationCacheDto;
+import com.sh.aicommerce.popularProduct.repository.PopularProductRepository;
+import com.sh.aicommerce.recommendCandidate.repository.RecommendationPublicationRepository;
+import com.sh.aicommerce.recommendation.dto.RecommendationProductDto;
 import com.sh.aicommerce.redis.reocmmend.ClusterRecommendationRedisRepository;
+import com.sh.aicommerce.redis.reocmmend.PopularProductRedisRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -15,25 +18,48 @@ public class RecommendationService {
 
     private final ClusterRecommendationRedisRepository recommendationRedisRepository;
     private final ClusterRecommendationCandidateRepository candidateRepository;
+    private final RecommendationPublicationRepository publicationRepository;
+    private final PopularProductRepository popularProductRepository;
+    private final PopularProductRedisRepository popularProductRedisRepository;
 
-    public List<ClusterRecommendationCacheDto> getRecommendProductCandidates(Long memberId) {
+    public List<RecommendationProductDto> getRecommendProductCandidates(Long memberId) {
+
+        if (memberId == null) {
+            return getPopularProducts();
+        }
         return candidateRepository.findActiveCluster(RecommendationPublication.CLUSTER_RECOMMENDATION_ID, memberId)
                 .map(cluster -> getClusterCandidates(cluster.getActiveBatchId(), cluster.getClusterId()))
+                .filter(products -> !products.isEmpty())
+                .orElseGet(this::getPopularProducts);
+    }
+
+    private List<RecommendationProductDto> getClusterCandidates(Long batchId, int clusterId) {
+        return recommendationRedisRepository.get(batchId, (long) clusterId)
+                .orElseGet(() -> {
+                    var products = candidateRepository.findRankedProducts(batchId, clusterId)
+                            .stream().map(RecommendationProductDto::from).toList();
+                    if (!products.isEmpty()) {
+                        recommendationRedisRepository.save(batchId, (long) clusterId, products);
+                    }
+                    return products;
+                });
+    }
+
+    private List<RecommendationProductDto> getPopularProducts() {
+        return publicationRepository.findActiveBatchId(RecommendationPublication.POPULAR_PRODUCT_ID)
+                .map(this::getPopularProductCandidates)
                 .orElseGet(List::of);
     }
 
-    private List<ClusterRecommendationCacheDto> getClusterCandidates(Long batchId, int clusterId) {
-        return recommendationRedisRepository.get(batchId, (long) clusterId)
+    private List<RecommendationProductDto> getPopularProductCandidates(Long batchId) {
+        return popularProductRedisRepository.get(batchId)
                 .orElseGet(() -> {
-                    var candidates = candidateRepository.findRankedProducts(batchId, clusterId)
-                            .stream()
-                            .map(item -> new ClusterRecommendationCacheDto(
-                                    item.getProductId(), item.getVariantId(), item.getVariantName(),
-                                    item.getBrandId(), item.getBrandName(), item.getPrice(),
-                                    item.getImageUrl(), item.getRanking()))
-                            .toList();
-                    recommendationRedisRepository.save(batchId, (long) clusterId, candidates);
-                    return candidates;
+                    var products = popularProductRepository.findPopularProductByBatchId(batchId)
+                            .stream().map(RecommendationProductDto::from).toList();
+                    if (!products.isEmpty()) {
+                        popularProductRedisRepository.save(batchId, products);
+                    }
+                    return products;
                 });
     }
 }
