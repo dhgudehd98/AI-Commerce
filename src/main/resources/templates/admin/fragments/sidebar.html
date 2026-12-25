@@ -3,6 +3,7 @@
 <body>
 <aside th:fragment="sidebar(active)" class="admin-sidebar">
     <a href="/api/admin" class="admin-brand">Commerce Admin<small>PAYMENT OPERATIONS</small></a>
+    <p class="admin-nav-title" th:text="|${#authentication.principal.adminName}님|"></p>
     <p class="admin-nav-title">운영 관리</p>
     <nav aria-label="관리자 메뉴">
         <a href="/api/admin" th:attr="aria-current=${active == 'dashboard' ? 'page' : null}">운영 대시보드</a>

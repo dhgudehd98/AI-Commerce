@@ -22,6 +22,11 @@ public class AdminMainController {
         return "admin/main/dashboard";
     }
 
+    @GetMapping("/api/admin/cluster-evaluation")
+    public String clusterEvaluation() {
+        return "admin/cluster/evaluation";
+    }
+
     @GetMapping({"/api/admin/stats", "/api/admin/main/stats"})
     @ResponseBody
     public ResponseEntity<AdminDashboardResponseDto> stats(

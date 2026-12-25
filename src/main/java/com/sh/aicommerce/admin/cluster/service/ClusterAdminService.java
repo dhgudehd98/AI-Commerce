@@ -1,11 +1,9 @@
 package com.sh.aicommerce.admin.cluster.service;
 
 import com.sh.aicommerce.admin.cluster.dto.ClusterAdminDto.*;
-import com.sh.aicommerce.auth.repository.AuthRepository;
 import com.sh.aicommerce.cluster.repository.*;
 import com.sh.aicommerce.entity.MemberClusterConfig;
 import com.sh.aicommerce.entity.MemberClusterEvaluation.Status;
-import com.sh.aicommerce.enums.member.MemberType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.*;
 import org.springframework.http.HttpStatus;
@@ -20,7 +18,6 @@ public class ClusterAdminService {
     private static final int PAGE_SIZE = 20;
     private static final int MAX_REASON = 500;
     private static final int MIN_TRAINING_K = 2;
-    private final AuthRepository members;
     private final MemberClusterEvaluationRepository evaluations;
     private final MemberClusterEvaluationResultRepository results;
     private final MemberClusterEvaluationClusterRepository clusters;

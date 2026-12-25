@@ -6,7 +6,8 @@ import com.sh.aicommerce.admin.cluster.service.ClusterAdminService.RequestFailur
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.context.SecurityContextHolder;
+import com.sh.aicommerce.admin.admin.service.AdminPrincipal;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -17,31 +18,24 @@ import java.util.Map;
 public class ClusterAdminController {
     private final ClusterAdminService service;
 
-    private Long memberId() {
-        var auth = SecurityContextHolder.getContext().getAuthentication();
-//        return auth != null && auth.getPrincipal() instanceof Long id ? id : null;
-        return 3L;
-    }
-
-
     @GetMapping("/evaluations")
-    public Page<Run> runs(@RequestParam(defaultValue = "0") int page) {
-        return service.runs(memberId(), page);
+    public Page<Run> runs(@AuthenticationPrincipal AdminPrincipal admin, @RequestParam(defaultValue = "0") int page) {
+        return service.runs(admin.getId(), page);
     }
 
     @GetMapping("/evaluations/{id}")
-    public Detail detail(@PathVariable long id) {
-        return service.detail(memberId(), id);
+    public Detail detail(@AuthenticationPrincipal AdminPrincipal admin, @PathVariable long id) {
+        return service.detail(admin.getId(), id);
     }
 
     @GetMapping("/configs")
-    public Page<Config> history(@RequestParam(defaultValue = "0") int page) {
-        return service.history(memberId(), page);
+    public Page<Config> history(@AuthenticationPrincipal AdminPrincipal admin, @RequestParam(defaultValue = "0") int page) {
+        return service.history(admin.getId(), page);
     }
 
     @PostMapping("/evaluations/{id}/config")
-    public Config select(@PathVariable long id, @RequestBody Selection selection) {
-        return service.select(memberId(), id, selection);
+    public Config select(@AuthenticationPrincipal AdminPrincipal admin, @PathVariable long id, @RequestBody Selection selection) {
+        return service.select(admin.getId(), id, selection);
     }
 
     @ExceptionHandler(RequestFailure.class)

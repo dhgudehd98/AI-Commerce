@@ -37,7 +37,7 @@ public class OrderCancellationInventoryService {
 
     @Transactional
     public void confirmReturn(Long adminId, Long cancellationId) {
-        adminService.validateAdminMemberByMemberId(adminId);
+        adminService.requireActiveAdmin(adminId);
         OrderCancellation c = lock(cancellationId);
         validatePayment(c);
         if (c.getItemReturnStatus() == ItemReturnStatus.RETURNED) return;
@@ -51,7 +51,7 @@ public class OrderCancellationInventoryService {
 
     @Transactional
     public void applyInventory(Long adminId, Long cancellationId) {
-        adminService.validateAdminMemberByMemberId(adminId);
+        adminService.requireActiveAdmin(adminId);
         OrderCancellation c = lock(cancellationId);
         validatePayment(c);
         if (c.getInventoryStatus() == InventoryCancelStatus.COMPLETED) return;

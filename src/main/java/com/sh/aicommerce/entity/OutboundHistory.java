@@ -83,14 +83,14 @@ public class OutboundHistory {
         this.createdAt = createdAt;
     }
 
-    public static OutboundHistory createOutboundHistoryByStatusChange(Member member, Outbound outbound, OutboundStatus previousStatus) {
+    public static OutboundHistory createOutboundHistoryByStatusChange(Admin admin, Outbound outbound, OutboundStatus previousStatus) {
         OutboundHistory history = new OutboundHistory();
         history.outbound = outbound;
         history.eventType = OutboundHistoryEventType.STATUS_CHANGED;
         history.previousStatus = previousStatus;
         history.currentStatus = outbound.getOutBoundStatus();
         history.actorType = OutboundHistoryActorType.ADMIN;
-        history.actor = member.getMemberName();
+        history.actor = admin.getAdminName();
         history.createdAt = LocalDateTime.now();
 
         return history;
