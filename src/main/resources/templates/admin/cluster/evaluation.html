@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>회원 군집 평가 · Commerce Admin</title>
+<link rel="stylesheet" href="/css/admin-layout.css">
+<style>
+*{box-sizing:border-box}
+body{background:#f5f7fb;color:#1b2b43;font:14px/1.6 system-ui,sans-serif}
+h1,h2,p{margin:0 0 10px}h1{font-size:28px}h2{font-size:17px}
+section,details{background:white;border:1px solid #dce3ee;border-radius:14px;padding:20px;margin:16px 0;min-width:0}
+.row,form{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.row{justify-content:space-between}
+button,select,input{font:inherit;border:1px solid #cdd7e5;border-radius:8px;padding:8px 12px;background:white;color:inherit;max-width:100%}
+button,summary{cursor:pointer;font-weight:600}button:disabled{opacity:.45;cursor:default}
+button.primary{background:#1856ca;color:white;border-color:#1856ca}
+input{flex:1;min-width:180px}
+small,p{color:#52657e}small{font-size:13px}strong,#notice{color:#1755bb}
+#notice{white-space:pre-wrap}#notice.error{color:#b42318}
+.scroll{overflow:auto;max-height:460px}table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+td,th{padding:9px;text-align:right;border-bottom:1px solid #e8edf4}th{background:#f1f5fa;position:sticky;top:0;z-index:1}
+td:first-child,th:first-child{text-align:left}tr.chosen{background:#e9f2ff}
+.compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(390px,100%),1fr));gap:18px}
+.compare>div{min-width:0}.compare td:first-child{background:#f6f8fc;position:sticky;left:0}
+#chart svg{width:100%;max-height:255px}#chart{overflow:auto}svg{min-width:620px}
+#history td:last-child{white-space:normal;overflow-wrap:anywhere;min-width:170px;text-align:left}
+#summary{padding:12px;background:#edf4ff;border-radius:8px;margin:12px 0}select{margin:6px 0}
+</style>
+</head>
+<body class="admin-layout" th:attr="data-preview=${clusterPreview}">
+<aside th:replace="~{admin/fragments/sidebar :: sidebar('clusters')}"></aside>
+<main>
+<strong th:if="${clusterPreview}">로컬 테스트 · 회원 #3 · 설정 저장 시 실제 DB에 기록됩니다.</strong>
+<small>추천 관리 / Evaluation Job</small>
+<div class="row"><h1>회원 군집 평가</h1><button onclick="location.reload()">새로고침</button></div>
+<p>평가별 손실과 구매 분포를 비교하고 학습에 사용할 K를 기록합니다. 현재 서비스 모델은 유지됩니다.</p>
+<div id="notice" role="status" aria-live="polite">평가 이력을 불러오는 중입니다.</div>
+<section><div class="row"><b id="current">선택 이력 조회 중</b><div id="runPages"></div></div>
+<label>평가 실행 <select id="runs" disabled></select></label><div id="meta"></div></section>
+<div id="report" hidden>
+<section><h2>코사인 손실 곡선</h2><div id="summary"></div><div id="chart"></div>
+<small>가로축은 K, 세로축은 전체 손실입니다. 주황색 점은 엘보우 후보입니다.</small></section>
+<section><h2>K별 평가 지표</h2>
+<p>유효 실행은 빈 군집 없이 학습한 횟수입니다. 시드는 최소 손실 실행의 난수 시작값입니다. 감소율은 직전 K 대비 손실 감소 비율입니다.</p>
+<p>실루엣은 군집 간 분리 정도, ARI는 시드 간 배정 일치도를 나타냅니다. 두 값 모두 높을수록 좋습니다. 최소·최대 인원으로 작은 군집이 생기는지 확인하세요. 미산출 값은 — 로 표시합니다.</p>
+<div class="scroll" id="scores"></div></section>
+<section><h2>군집별 구매 분포 비교</h2>
+<p>소분류별 고유 구매 회원 수입니다. 군집 내 비율이 높을수록 진해집니다. K가 다르면 같은 군집 번호도 다른 취향일 수 있습니다.</p>
+<div class="compare"><div><label>비교 A <select id="left"></select></label><div class="scroll" id="mapA"></div></div>
+<div><label>비교 B <select id="right"></select></label><div class="scroll" id="mapB"></div></div></div></section>
+<section><h2>학습 설정 저장</h2><p>선택 결과는 이력에 저장됩니다. 매주 월요일 09시 평가 후 14시 전에 이번 주 평가에서 K를 선택하세요. 해당 주 선택이 없으면 학습을 건너뜁니다.</p>
+<form id="selection"><select id="k" aria-label="저장할 K" required></select>
+<input id="reason" placeholder="선택 사유를 입력하세요" aria-label="선택 사유" maxlength="500" required>
+<button class="primary" id="save">선택 저장</button></form><strong id="feedback" role="status"></strong></section>
+</div>
+<section><div class="row"><h2>설정 변경 이력</h2><div id="configPages"></div></div><div class="scroll" id="history"></div></section>
+</main>
+<script th:inline="none">
+'use strict';
+const el=id=>document.getElementById(id), fmt=n=>n==null?'—':n.toFixed(4);
+const date=s=>s?.replace('T',' ').slice(0,19)??'—';
+const preview=document.body.dataset.preview==="true";
+let token,detail,current,version=0;
+function notice(text,error=false){el('notice').textContent=text;el('notice').className=error?'error':''}
+async function api(path,body){
+ const response=await fetch('/api/admin/clusters/'+path,{method:body?'POST':'GET',cache:'no-store',
+ headers:{...(preview?{'X-Cluster-Preview':'1'}:{Authorization:'Bearer '+token}),'Content-Type':'application/json'},body:JSON.stringify(body)});
+ if(response.status===401||response.status===403)throw Error('군집 조회 권한을 확인할 수 없습니다.');
+ if(!response.ok)throw Error((await response.json().catch(()=>({}))).message||'요청을 처리하지 못했습니다.');
+ return response.json();
+}
+function table(target,head,rows){
+ const t=document.createElement('table'),header=t.createTHead().insertRow(),b=t.createTBody();
+ for(const value of head){const h=document.createElement('th');h.textContent=value;header.append(h)}
+ for(const row of rows){const tr=b.insertRow();for(const v of row)tr.insertCell().textContent=v??'—'}
+ el(target).replaceChildren(t);return [...b.rows];
+}
+function pages(target,page,load){
+ const box=el(target);box.replaceChildren();
+ for(const d of [-1,1]){
+  const btn=document.createElement('button');btn.textContent=d<0?'이전':'다음';
+  btn.disabled=d<0?page.first:page.last;
+  btn.onclick=async()=>{try{await load(page.number+d)}catch(e){notice(e.message,true)}};
+  box.append(btn);if(d<0)box.append(' '+(page.number+1)+' / '+Math.max(1,page.totalPages)+' ');
+ }
+}
+async function historyPage(page=0){
+ const h=await api('configs?page='+page);
+ if(!page){current=h.content[0];el('current').textContent=current?'최근 선택 K = '+current.k+' · 평가 #'+current.evaluationId:'저장된 설정이 없습니다.'}
+ pages('configPages',h,historyPage);
+ table('history',['변경 시각 (KST)','평가','K','시드','시도','관리자 ID','사유'],
+ h.content.map(c=>[date(c.createdAt),c.evaluationId,c.k,c.seed,c.runs,c.adminId,c.reason]));
+}
+async function runsPage(page=0){
+ const r=await api('evaluations?page='+page);
+ pages('runPages',r,runsPage);
+ el('runs').replaceChildren(...r.content.map(x=>new Option('#'+x.id+' · '+date(x.fromAt)+' · '+x.status,x.id)));
+ el('runs').disabled=!r.content.length;
+ if(!r.content.length){notice('평가 이력이 없습니다. EvaluationJob 실행 후 새로고침하세요.');return}
+ await loadDetail();
+}
+function plot(scores,elbow){
+ const losses=scores.map(s=>s.loss),lo=Math.min(...losses),hi=Math.max(...losses);
+ const x=i=>70+740*i/Math.max(1,scores.length-1),y=l=>185-158*(l-lo)/(hi-lo||1);
+ let svg='<svg viewBox="0 0 840 225" role="img" aria-label="K별 손실 추이" font-size="12" fill="#586982">';
+ for(let i=0;i<=4;i++){
+  const v=lo+(hi-lo)*i/4;
+  svg+='<path stroke="#e2e8f0" d="M65 '+y(v)+'H820"/><text x="4" y="'+(y(v)+4)+'">'+v.toFixed(3)+'</text>';
+ }
+ svg+='<polyline fill="none" stroke="#215dd0" stroke-width="3" points="'+scores.map((s,i)=>x(i)+','+y(s.loss)).join(' ')+'"/>';
+ scores.forEach((s,i)=>{svg+='<circle cx="'+x(i)+'" cy="'+y(s.loss)+'" r="5" fill="'+(s.k===elbow?'#df680e':'#215dd0')+'"><title>K='+Number(s.k)+' · '+fmt(s.loss)+'</title></circle><text text-anchor="middle" x="'+x(i)+'" y="210">'+Number(s.k)+'</text>'});
+ el('chart').innerHTML=svg+'</svg>';
+}
+function heat(select,target){
+ const groups=detail.clusters[el(select).value]||[];
+ const names=[...new Set(groups.flatMap(c=>Object.keys(c.categories)))].sort();
+ const rows=table(target,['군집 ID',...groups.map(c=>c.id)],[['인원',...groups.map(c=>c.members)],
+ ...names.map(n=>[n,...groups.map(c=>c.categories[n]||'·')])]);
+ names.forEach((n,i)=>groups.forEach((c,j)=>{
+  const ratio=(c.categories[n]||0)/c.members,cell=rows[i+1].cells[j+1];
+  cell.style.backgroundColor='rgba(21,86,190,'+ratio+')';cell.title=(ratio*100).toFixed(1)+'%';
+  if(ratio>.55)cell.style.color='white';
+ }));
+}
+async function loadDetail(){
+ const seq=++version;el('report').hidden=true;el('feedback').textContent='';el('reason').value='';el('meta').textContent='';
+ const data=await api('evaluations/'+el('runs').value);if(seq!==version)return;
+ detail=data;const {run:r,scores:s}=data;
+ el('meta').textContent='실행 #'+r.executionId+' · '+date(r.fromAt)+' ~ '+date(r.toAt)+' KST · '+r.model+' · 평가 '+(r.members??'—')+'명 / 원본 '+(r.sourceMembers??'—')+'명 · 구매 '+(r.purchases??'—')+'건';
+ if(r.status!=='COMPLETED'||!s.length){notice(r.failureType||r.status);return}
+ notice('');el('report').hidden=false;
+ el('summary').textContent='엘보우 후보 '+(r.elbowK??'—')+'　·　실루엣 최고 K '+(r.bestSilhouetteK??'—')+'　·　ARI 최고 K '+(r.bestAriK??'—');
+ plot(s,r.elbowK);
+ const rows=table('scores',['K','유효 실행','시드','손실 ↓','감소율 %','실루엣 ↑','ARI ↑','최소 인원','최대 인원'],
+ s.map(v=>[v.k,v.successfulRuns+' / '+r.runs,v.seed,fmt(v.loss),fmt(v.reduction),fmt(v.silhouette),fmt(v.ari),v.minMembers,v.maxMembers]));
+ for(const id of ['left','right','k']){
+  el(id).replaceChildren(...s.filter(v=>id!=='k'||(v.k>=2&&v.successfulRuns&&v.minMembers)).map(v=>new Option('K = '+v.k,v.k)));
+ }
+ el('k').prepend(new Option('K 선택',''));el('k').value='';
+ el('k').onchange=()=>rows.forEach((row,i)=>row.classList.toggle('chosen',s[i].k===Number(el('k').value)));
+ el('left').value=r.elbowK??s[0].k;el('right').value=s.find(v=>v.k!==Number(el('left').value)&&v.k>1)?.k??s[0].k;
+ heat('left','mapA');heat('right','mapB');
+}
+el('left').onchange=()=>heat('left','mapA');el('right').onchange=()=>heat('right','mapB');
+el('runs').onchange=()=>loadDetail().catch(e=>notice(e.message,true));
+el('selection').onsubmit=async event=>{
+ event.preventDefault();const id=detail.run.id,k=Number(el('k').value),reason=el('reason').value.trim();
+ if(!reason){el('feedback').textContent='선택 사유를 입력하세요.';return}
+ el('save').disabled=true;
+ try{
+  const saved=await api('evaluations/'+id+'/config',{k,reason});
+  el('feedback').textContent='평가 #'+saved.evaluationId+'의 K = '+saved.k+' 설정을 저장했습니다.';
+  await historyPage().catch(()=>notice('설정은 저장됐습니다. 이력은 새로고침 후 확인하세요.',true));
+ }catch(e){el('feedback').textContent=e.message}finally{el('save').disabled=false}
+};
+(async()=>{
+ try{
+  if(!preview){
+  const response=await fetch('/api/auth/refresh',{method:'POST'});
+  token=(await response.json().catch(()=>({}))).accessToken;
+  if(!response.ok||!token)throw Error('군집 조회 권한을 확인할 수 없습니다.');
+  }
+  await historyPage();await runsPage();
+ }catch(e){el('current').textContent='조회 불가';notice(e.message,true)}
+})();
+</script>
+</body>
+</html>

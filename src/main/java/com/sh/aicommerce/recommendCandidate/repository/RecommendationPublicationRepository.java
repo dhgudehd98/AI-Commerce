@@ -6,6 +6,8 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Optional;
+
 public interface RecommendationPublicationRepository extends JpaRepository<RecommendationPublication, Long> {
 
     @Modifying
@@ -15,4 +17,11 @@ public interface RecommendationPublicationRepository extends JpaRepository<Recom
         ON DUPLICATE KEY UPDATE active_batch_id = GREATEST(active_batch_id, :batchId)
         """, nativeQuery = true)
     void publish(@Param("id") long id, @Param("batchId") long batchId);
+
+    @Query("""
+    select rp.activeBatchId
+    from RecommendationPublication rp
+    where rp.id = :publicationId
+    """)
+    Optional<Long> findActiveBatchId(@Param("publicationId") Long publicationId);
 }
