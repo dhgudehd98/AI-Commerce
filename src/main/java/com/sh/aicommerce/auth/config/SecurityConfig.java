@@ -1,10 +1,11 @@
 package com.sh.aicommerce.auth.config;
 
 import com.sh.aicommerce.auth.jwt.JwtFilter;
-import com.sh.aicommerce.admin.cluster.controller.LocalClusterPreviewFilter;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -27,7 +28,16 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
+    // JWT 필터는 회원 SecurityFilterChain 안에서만 실행한다.
     @Bean
+    public FilterRegistrationBean<JwtFilter> jwtFilterRegistration() {
+        var registration = new FilterRegistrationBean<>(jwtFilter);
+        registration.setEnabled(false);
+        return registration;
+    }
+
+    @Bean
+    @Order(2)
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
@@ -35,7 +45,6 @@ public class SecurityConfig {
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
                 .authorizeHttpRequests(auth -> auth
-//                        .requestMatchers("/api/admin/clusters/**").authenticated()
 //                        .requestMatchers(HttpMethod.PUT, "/api/product/*/wishlist").authenticated()
 //                        .requestMatchers(HttpMethod.DELETE, "/api/product/*/wishlist").authenticated()
 //                        .requestMatchers("/api/members/me/wishlist").authenticated()
@@ -48,9 +57,6 @@ public class SecurityConfig {
                                 "/api/auth/join",
                                 "/api/auth/refresh",
                                 "/api/search/autoCompletion",
-                                // 나중에 관리자만 접근 할 수 있도록 수정
-                                "/api/admin/product",
-                                "/api/admin/inBound",// 나중에 관리자만 접근할 수 있도록 수정
                                 "/api/search/**",
                                 "/api/product",
                                 "/api/order/**",

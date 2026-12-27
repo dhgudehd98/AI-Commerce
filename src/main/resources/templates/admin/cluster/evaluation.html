@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head>
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>회원 군집 평가 · Commerce Admin</title>
 <link rel="stylesheet" href="/css/admin-layout.css">
@@ -27,10 +29,9 @@ td:first-child,th:first-child{text-align:left}tr.chosen{background:#e9f2ff}
 #summary{padding:12px;background:#edf4ff;border-radius:8px;margin:12px 0}select{margin:6px 0}
 </style>
 </head>
-<body class="admin-layout" th:attr="data-preview=${clusterPreview}">
+<body class="admin-layout">
 <aside th:replace="~{admin/fragments/sidebar :: sidebar('clusters')}"></aside>
 <main>
-<strong th:if="${clusterPreview}">로컬 테스트 · 회원 #3 · 설정 저장 시 실제 DB에 기록됩니다.</strong>
 <small>추천 관리 / Evaluation Job</small>
 <div class="row"><h1>회원 군집 평가</h1><button onclick="location.reload()">새로고침</button></div>
 <p>평가별 손실과 구매 분포를 비교하고 학습에 사용할 K를 기록합니다. 현재 서비스 모델은 유지됩니다.</p>
@@ -59,12 +60,12 @@ td:first-child,th:first-child{text-align:left}tr.chosen{background:#e9f2ff}
 'use strict';
 const el=id=>document.getElementById(id), fmt=n=>n==null?'—':n.toFixed(4);
 const date=s=>s?.replace('T',' ').slice(0,19)??'—';
-const preview=document.body.dataset.preview==="true";
-let token,detail,current,version=0;
+
+let detail,current,version=0;
 function notice(text,error=false){el('notice').textContent=text;el('notice').className=error?'error':''}
 async function api(path,body){
  const response=await fetch('/api/admin/clusters/'+path,{method:body?'POST':'GET',cache:'no-store',
- headers:{...(preview?{'X-Cluster-Preview':'1'}:{Authorization:'Bearer '+token}),'Content-Type':'application/json'},body:JSON.stringify(body)});
+ headers:{[document.querySelector('meta[name="_csrf_header"]').content]: document.querySelector('meta[name="_csrf"]').content,'Content-Type':'application/json'},body:JSON.stringify(body)});
  if(response.status===401||response.status===403)throw Error('군집 조회 권한을 확인할 수 없습니다.');
  if(!response.ok)throw Error((await response.json().catch(()=>({}))).message||'요청을 처리하지 못했습니다.');
  return response.json();
@@ -155,11 +156,6 @@ el('selection').onsubmit=async event=>{
 };
 (async()=>{
  try{
-  if(!preview){
-  const response=await fetch('/api/auth/refresh',{method:'POST'});
-  token=(await response.json().catch(()=>({}))).accessToken;
-  if(!response.ok||!token)throw Error('군집 조회 권한을 확인할 수 없습니다.');
-  }
   await historyPage();await runsPage();
  }catch(e){el('current').textContent='조회 불가';notice(e.message,true)}
 })();

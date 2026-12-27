@@ -1,5 +1,7 @@
 package com.sh.aicommerce.orderCancellation.controller;
 
+import com.sh.aicommerce.admin.admin.service.AdminPrincipal;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import com.sh.aicommerce.orderCancellation.dto.response.OrderCancelDetailResponseDto;
 import com.sh.aicommerce.orderCancellation.dto.response.OrderCancelFailResponseDto;
 import com.sh.aicommerce.orderCancellation.dto.response.OrderCancelListResponseDto;
@@ -16,21 +18,19 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class OrderCancellationController {
 
-    // 관리자 인증 연동 전 개발용 임시 관리자 ID
-    private static final Long TEMP_ADMIN_MEMBER_ID = 3L;
 
     private final OrderCancellationService orderCancellationService;
     private final com.sh.aicommerce.orderCancellation.service.OrderCancellationInventoryService inventoryService;
 
     @PostMapping("/{cancelId}/item-return")
-    public ResponseEntity<?> confirmItemReturn(@PathVariable Long cancelId) {
-        inventoryService.confirmReturn(TEMP_ADMIN_MEMBER_ID, cancelId);
+    public ResponseEntity<?> confirmItemReturn(@AuthenticationPrincipal AdminPrincipal admin, @PathVariable Long cancelId) {
+        inventoryService.confirmReturn(admin.getId(), cancelId);
         return ResponseEntity.ok(java.util.Map.of("result", "Y"));
     }
 
     @PostMapping("/{cancelId}/inventory")
-    public ResponseEntity<?> applyInventory(@PathVariable Long cancelId) {
-        inventoryService.applyInventory(TEMP_ADMIN_MEMBER_ID, cancelId);
+    public ResponseEntity<?> applyInventory(@AuthenticationPrincipal AdminPrincipal admin, @PathVariable Long cancelId) {
+        inventoryService.applyInventory(admin.getId(), cancelId);
         return ResponseEntity.ok(java.util.Map.of("result", "Y"));
     }
 
@@ -41,8 +41,7 @@ public class OrderCancellationController {
             @RequestParam(defaultValue = "10") int size,
             Model model
     ) {
-        Long memberId = 3L;
-        Page<OrderCancelListResponseDto> orderCancelPages = orderCancellationService.getOrderCancelList(3L, page, size);
+        Page<OrderCancelListResponseDto> orderCancelPages = orderCancellationService.getOrderCancelList(page, size);
         model.addAttribute("orderCancelPages", orderCancelPages);
         return "orderCancellation/orderCancellationList";
     }
@@ -52,7 +51,6 @@ public class OrderCancellationController {
     public ResponseEntity<?> orderCancellationDetail(
             @PathVariable Long cancelId
     ) {
-        Long memberId = 3L;
         return ResponseEntity.ok(orderCancellationService.orderCancellationDetail(cancelId));
     }
 
@@ -65,8 +63,7 @@ public class OrderCancellationController {
             @RequestParam(defaultValue = "10") int size,
             Model model
     ) {
-        Long memberId = 3L;
-        Page<OrderCancelFailResponseDto> cancelFailPages = orderCancellationService.orderCancelFailList(memberId, page, size);
+        Page<OrderCancelFailResponseDto> cancelFailPages = orderCancellationService.orderCancelFailList(page, size);
         model.addAttribute("cancelFailPages", cancelFailPages);
 
         return "orderCancellation/orderCancelFailList";
@@ -76,8 +73,7 @@ public class OrderCancellationController {
     public ResponseEntity<?> orderCancelFailedDetail(
             @PathVariable(name = "cancellationId") Long cancellationId
     ) {
-        Long memberId = 3L;
-        return ResponseEntity.ok(orderCancellationService.orderCancelFailedDetail(memberId, cancellationId));
+        return ResponseEntity.ok(orderCancellationService.orderCancelFailedDetail(cancellationId));
     }
 
     // PG 요청 내역 조회 API
@@ -85,10 +81,8 @@ public class OrderCancellationController {
     public ResponseEntity<?> requestPaymentHistory(
             @PathVariable Long cancellationId
     ) {
-        Long memberId = 3L;
-        return ResponseEntity.ok(orderCancellationService.getPaymentRequestHistory(memberId, cancellationId));
+        return ResponseEntity.ok(orderCancellationService.getPaymentRequestHistory(cancellationId));
     }
 
-    // 결제 취소가 반
 
 }

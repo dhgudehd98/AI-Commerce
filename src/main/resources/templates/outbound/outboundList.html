@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head>
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>출고 목록</title>
@@ -287,7 +289,7 @@
             try {
                 const response = await fetch(actions.dataset.statusUrl, {
                     method: 'POST',
-                    headers: {'Content-Type': 'application/json', Accept: 'application/json'},
+                    headers: {[document.querySelector('meta[name="_csrf_header"]').content]: document.querySelector('meta[name="_csrf"]').content, 'Content-Type': 'application/json', Accept: 'application/json'},
                     credentials: 'same-origin',
                     body: JSON.stringify({status: button.dataset.status})
                 });

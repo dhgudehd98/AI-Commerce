@@ -1,6 +1,5 @@
 package com.sh.aicommerce.orderCancellation.service;
 
-import com.sh.aicommerce.admin.admin.service.AdminService;
 import com.sh.aicommerce.common.exception.orderCancellation.OrderCancellationException;
 import com.sh.aicommerce.common.exception.toss.TossRestClientException;
 import com.sh.aicommerce.entity.*;
@@ -37,13 +36,11 @@ public class OrderCancellationService {
     private final PaymentCancellationRepository paymentCancellationRepository;
 
 
-    private final AdminService adminService;
     private final TossPaymentClient client;
 
 
     @Transactional
-    public Page<OrderCancelListResponseDto> getOrderCancelList(Long memberId, int page, int size) {
-        Member admin = adminService.validateAdminMemberByMemberId(memberId);
+    public Page<OrderCancelListResponseDto> getOrderCancelList(int page, int size) {
         Pageable pageable = PageRequest.of(
                 page,
                 size,
@@ -69,8 +66,7 @@ public class OrderCancellationService {
     }
 
     @Transactional
-    public OrderCancelDetailResponseDto orderCancelFailedDetail(Long memberId, Long cancellationId) {
-        adminService.validateAdminMemberByMemberId(memberId);
+    public OrderCancelDetailResponseDto orderCancelFailedDetail(Long cancellationId) {
 
         OrderCancellationFailedDetailResponseRecord data =
                 orderCancellationRepository
@@ -97,8 +93,7 @@ public class OrderCancellationService {
     }
 
     @Transactional
-    public Page<OrderCancelFailResponseDto> orderCancelFailList(Long memberId,int page, int size) {
-        Member admin = adminService.validateAdminMemberByMemberId(memberId);
+    public Page<OrderCancelFailResponseDto> orderCancelFailList(int page, int size) {
 
         Pageable pageable = PageRequest.of(
                 page,
@@ -129,9 +124,8 @@ public class OrderCancellationService {
                 .orElseThrow(() -> new OrderCancellationException("[취소 정보 조회] 주문 취소 정보가 없습니다. | 취소 ID: " + cancellationId));
     }
 
-    public PgPaymentHistoryDetailResponseDto getPaymentRequestHistory(Long memberId, Long cancellationId) {
+    public PgPaymentHistoryDetailResponseDto getPaymentRequestHistory(Long cancellationId) {
         log.info("[PG Payment 요청 내역 조회] 주문 취소 번호 : {}", cancellationId);
-        adminService.validateAdminMemberByMemberId(memberId);
         Payment payment = validateAndGetPaymentKey(cancellationId);
 
         //토스 요청 내역 조회

@@ -1,6 +1,7 @@
 package com.sh.aicommerce.wms.outbound.controller;
 
-
+import com.sh.aicommerce.admin.admin.service.AdminPrincipal;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import com.sh.aicommerce.wms.outbound.dto.request.OutboundStatusRequestDto;
 import com.sh.aicommerce.wms.outbound.dto.response.OutboundSummaryResponseDto;
 import com.sh.aicommerce.wms.outbound.service.OutboundService;
@@ -13,7 +14,6 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 @RequiredArgsConstructor
-//@RestController
 @Controller
 @RequestMapping("/api/admin/outbounds")
 public class OutboundController {
@@ -41,13 +41,12 @@ public class OutboundController {
     }
 
     @PostMapping("{outboundId}/status")
-    public ResponseEntity<?> chatOutboundStatus(
+    public ResponseEntity<?> changeOutboundStatus(
+            @AuthenticationPrincipal AdminPrincipal admin,
             @PathVariable Long outboundId,
             @Valid @RequestBody OutboundStatusRequestDto requestDto
-//            Authentication authentication
     ) {
-        Long memberId = 1L; // 관리자 ID -> 지금은 하드코딩으로 설정
-        return ResponseEntity.ok(outboundService.changeOutboundStatus(memberId, requestDto.getStatus(), outboundId));
+        return ResponseEntity.ok(outboundService.changeOutboundStatus(admin.getId(), requestDto.getStatus(), outboundId));
     }
 
     @GetMapping("{outboundId}/histories")
@@ -56,8 +55,7 @@ public class OutboundController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size
     ) {
-        Long memberId = 1L;
-        return ResponseEntity.ok(outboundService.getOutboundHistories(memberId, outboundId, page, size));
+        return ResponseEntity.ok(outboundService.getOutboundHistories(outboundId, page, size));
     }
 
 

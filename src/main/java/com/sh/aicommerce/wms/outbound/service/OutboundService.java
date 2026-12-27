@@ -1,7 +1,6 @@
 package com.sh.aicommerce.wms.outbound.service;
 
 import com.sh.aicommerce.admin.admin.service.AdminService;
-import com.sh.aicommerce.auth.repository.AuthRepository;
 import com.sh.aicommerce.common.exception.delivery.DeliveryException;
 import com.sh.aicommerce.common.exception.order.OrderException;
 import com.sh.aicommerce.common.exception.wms.OutboundException;
@@ -34,7 +33,6 @@ public class OutboundService {
     private final OutboundHistoryRepository historyRepository;
     private final OutboundRepository outboundRepository;
     private final WarehouseRepository warehouseRepository;
-    private final AuthRepository authRepository;
     private final AdminService adminService;
     private final OrderService orderService;
     @Transactional
@@ -80,11 +78,11 @@ public class OutboundService {
     }
 
     @Transactional
-    public OutboundStatusResponseDto changeOutboundStatus(Long memberId, OutboundStatus nextRequestStatus, Long outboundId) {
-        log.info("[출고 상태 변경] 처리 관리자 memberId : {}", memberId);
+    public OutboundStatusResponseDto changeOutboundStatus(Long adminId, OutboundStatus nextRequestStatus, Long outboundId) {
+        log.info("[출고 상태 변경] 처리 관리자 adminId : {}", adminId);
         log.info("[NextRequestStatus] status : {}", nextRequestStatus);
 
-        Member admin = adminService.validateAdminMemberByMemberId(memberId);
+        Admin admin = adminService.requireActiveAdmin(adminId);
         Outbound outbound = outboundRepository
                 .findByIdForUpdate(outboundId)
                 .orElseThrow(() -> new OutboundException("해당 ID에 일치하는 출고 정보가 존재하지 않습니다."));
@@ -124,14 +122,14 @@ public class OutboundService {
 
         if (nextRequestStatus == OutboundStatus.DELIVERY_REQUEST) {
             //인계요청 처리 -> 뭐 택배 API 연결하더지 pub/sub쪽에 저장하든지
-            log.info("[택배사 인계 요청] 출고 ID : {} , 담당 관리자 : {}", outboundId, memberId);
+            log.info("[택배사 인계 요청] 출고 ID : {} , 담당 관리자 : {}", outboundId, adminId);
         }
 
         log.info("Update Next Status : {}", allowedNextStatus);
         outbound.changeOutboundStatus(allowedNextStatus);
         outboundRepository.saveAndFlush(outbound);
 
-        log.info("[출고 상태 변경] 이전 상태 : {} 변경 후 상태 : {} 변경 관리자 ID : {}", previousStatus.getStatus(), allowedNextStatus, memberId);
+        log.info("[출고 상태 변경] 이전 상태 : {} 변경 후 상태 : {} 변경 관리자 ID : {}", previousStatus.getStatus(), allowedNextStatus, adminId);
 
         OutboundHistory history = OutboundHistory
                 .createOutboundHistoryByStatusChange(admin, outbound, previousStatus);
@@ -142,8 +140,7 @@ public class OutboundService {
 
     }
 
-    public Page<OutboundHistoryResponseDto> getOutboundHistories(Long memberId, Long outboundId, int page, int size) {
-        Member admin = adminService.validateAdminMemberByMemberId(memberId);
+    public Page<OutboundHistoryResponseDto> getOutboundHistories(Long outboundId, int page, int size) {
 
         Pageable pageable = PageRequest.of(
                 page,
