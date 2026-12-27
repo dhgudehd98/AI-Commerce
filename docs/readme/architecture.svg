@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="484" viewBox="0 0 1120 484">
+<title>AI Commerce 시스템 구성</title>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#617692"/></marker></defs>
+<rect width="1120" height="484" rx="14" fill="#f4f7fb"/>
+<g font-family="Apple SD Gothic Neo,Malgun Gothic,sans-serif" text-anchor="middle" font-size="18" fill="#183452">
+<rect x="20" y="22" width="240" height="64" rx="9" fill="#244468" stroke="#244468"/><text x="140" y="61" fill="white" font-weight="600">고객 · 관리자</text>
+<path d="M263 54h33" stroke="#617692" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="300" y="22" width="240" height="64" rx="9" fill="white" stroke="#244468"/><text x="420" y="61" fill="#244468" font-weight="600">Spring Boot API</text>
+<path d="M543 54h33" stroke="#617692" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="580" y="22" width="240" height="64" rx="9" fill="white" stroke="#244468"/><text x="700" y="61" fill="#244468" font-weight="600">주문 · 재고 관리</text>
+<path d="M823 54h33" stroke="#617692" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="860" y="22" width="240" height="64" rx="9" fill="white" stroke="#244468"/><text x="980" y="61" fill="#244468" font-weight="600">MySQL</text>
+<rect x="20" y="116" width="240" height="64" rx="9" fill="#19579b" stroke="#19579b"/><text x="140" y="155" fill="white" font-weight="600">결제 요청</text>
+<path d="M263 148h33" stroke="#617692" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="300" y="116" width="240" height="64" rx="9" fill="white" stroke="#19579b"/><text x="420" y="155" fill="#19579b" font-weight="600">주문별 Redis 락</text>
+<path d="M543 148h33" stroke="#617692" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="580" y="116" width="240" height="64" rx="9" fill="white" stroke="#19579b"/><text x="700" y="155" fill="#19579b" font-weight="600">승인 요청</text>
+<path d="M823 148h33" stroke="#617692" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="860" y="116" width="240" height="64" rx="9" fill="white" stroke="#19579b"/><text x="980" y="155" fill="#19579b" font-weight="600">토스페이먼츠</text>
+<rect x="20" y="210" width="240" height="64" rx="9" fill="#096d62" stroke="#096d62"/><text x="140" y="249" fill="white" font-weight="600">구매 · 찜 이력</text>
+<path d="M263 242h33" stroke="#617692" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="300" y="210" width="240" height="64" rx="9" fill="white" stroke="#096d62"/><text x="420" y="249" fill="#096d62" font-weight="600">Spring Batch</text>
+<path d="M543 242h33" stroke="#617692" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="580" y="210" width="240" height="64" rx="9" fill="white" stroke="#096d62"/><text x="700" y="249" fill="#096d62" font-weight="600">군집별 추천 후보</text>
+<path d="M823 242h33" stroke="#617692" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="860" y="210" width="240" height="64" rx="9" fill="white" stroke="#096d62"/><text x="980" y="249" fill="#096d62" font-weight="600">MySQL · Redis</text>
+<rect x="20" y="304" width="240" height="64" rx="9" fill="#604394" stroke="#604394"/><text x="140" y="343" fill="white" font-weight="600">리뷰 변경</text>
+<path d="M263 336h33" stroke="#617692" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="300" y="304" width="240" height="64" rx="9" fill="white" stroke="#604394"/><text x="420" y="343" fill="#604394" font-weight="600">Outbox · Redis Streams</text>
+<path d="M543 336h33" stroke="#617692" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="580" y="304" width="240" height="64" rx="9" fill="white" stroke="#604394"/><text x="700" y="343" fill="#604394" font-weight="600">OpenAI 임베딩</text>
+<path d="M823 336h33" stroke="#617692" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="860" y="304" width="240" height="64" rx="9" fill="white" stroke="#604394"/><text x="980" y="343" fill="#604394" font-weight="600">Elasticsearch</text>
+<rect x="20" y="398" width="240" height="64" rx="9" fill="#604394" stroke="#604394"/><text x="140" y="437" fill="white" font-weight="600">사이즈 상담</text>
+<path d="M263 430h33" stroke="#617692" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="300" y="398" width="240" height="64" rx="9" fill="white" stroke="#604394"/><text x="420" y="437" fill="#604394" font-weight="600">상담 Agent</text>
+<path d="M543 430h33" stroke="#617692" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="580" y="398" width="240" height="64" rx="9" fill="white" stroke="#604394"/><text x="700" y="437" fill="#604394" font-weight="600">리뷰 검색</text>
+<path d="M823 430h33" stroke="#617692" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="860" y="398" width="240" height="64" rx="9" fill="white" stroke="#604394"/><text x="980" y="437" fill="#604394" font-weight="600">Elasticsearch</text>
+</g></svg>
